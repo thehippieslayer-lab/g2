@@ -1,5 +1,11 @@
-// The match screen: board, prompt, log, side-decking between games, match result.
-// It renders whatever state a session (client/sessions.js) hands it.
+// The match screen: board, prompt bar, log, side-decking between games and the
+// match result.
+//
+// This file contains no game rules. It draws the state it is given and sends
+// back the number of the option the player clicked. The state comes from a
+// "session" (sessions.js) and has the shape built by snapshot() in
+// src/session.js. update(state) is called whenever anything changes, and the
+// whole screen is redrawn from scratch each time, which keeps this code simple.
 import { CARDS, DEFAULT_FORMAT, validateDeck } from '../src/index.js';
 import { $, el, fill, button, toast, attempt, cardImage, showPreview, countCards, sortedIds } from './ui.js';
 

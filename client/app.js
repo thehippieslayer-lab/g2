@@ -1,5 +1,7 @@
-// G2 client: menu, match setup, online lobby. The board lives in game.js and
-// the deck builder in decks.js.
+// G2 client: the first file the game window runs. It handles the screens around
+// a match: the menu, setting up a game against the NPC, hosting or joining an
+// online game, and the lobby. The board itself is game.js and the deck builder
+// is decks.js. Only one screen is visible at a time; show(name) switches.
 import { STARTER_DECKS } from '../src/index.js';
 import { $, el, fill, toast, attempt } from './ui.js';
 import { fillDeckSelect, findDeck, initBuilder, showBuilder, leaveBuilder } from './decks.js';

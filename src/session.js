@@ -1,5 +1,8 @@
-// What a client is told about a match: the same shape whether the match runs
-// in the browser (against the NPC) or on the game server (online play).
+// What a client is told about a match. snapshot() builds one plain object with
+// everything one seat is allowed to know: the board, their own hand, the question
+// they are being asked, the log, the score. It is the same shape whether the
+// match runs inside the page (against the NPC) or on the game server (online),
+// so the game screen does not need to know which it is.
 
 /** Engine settings the client plays with. A game with no winner after maxTurns is a draw (board stalemates never end otherwise). */
 export const CLIENT_CONFIG = { maxTurns: 200 };

@@ -1,4 +1,6 @@
-// Deck construction rules.
+// Deck building rules: how big a deck must be and how many copies of a card it
+// may hold. validateDeck() returns a list of problems in plain English; an empty
+// list means the deck is legal.
 import { CARDS, CARD_LIST } from './cards.js';
 
 export const DEFAULT_FORMAT = {

@@ -1,4 +1,7 @@
-// G2 dev sandbox: a board for the engine with an NPC opponent and card-testing tools.
+// Dev sandbox: a test bench for the rules engine, not the real game client.
+// Both seats are visible, either can be played by hand or by a bot, and "dev
+// tools" can hand out any card, set points and fix coin flips. Use it to try a
+// card out while working on it:  npm run sandbox
 import {
   Game, RNG, CARDS, CARD_LIST, CARD_BACK, randomDeck, randomBot, greedyBot, smartBot,
   STARTER_DECKS, parseDeckList, formatDeckList, validateDeck,

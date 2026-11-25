@@ -1,9 +1,13 @@
 // A session is one match as the client sees it. The game screen only ever talks
-// to this interface, so playing the NPC (match runs here in the page) and playing
-// online (match runs on the server) look the same to it:
+// to this interface, so playing the NPC and playing online look the same to it:
 //
 //   session.onState = (state) => ...     state: see src/session.js snapshot()
 //   await session.submit([optionIndex])  concede()  setLists(deck, side)  ready()  rematch()  close()
+//
+//   LocalSession   the match runs right here in the page, with a bot answering
+//                  for the other seat
+//   RemoteSession  the match runs on the game server; this just sends your
+//                  answers and listens for new states
 
 import { Match, RNG, randomBot, greedyBot, smartBot, snapshot, applyLists, CLIENT_CONFIG } from '../src/index.js';
 

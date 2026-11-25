@@ -1,6 +1,8 @@
-// Small seeded PRNG (mulberry32). Every random event in a game (shuffles, coin
-// flips, dice, random discards) comes from one of these, so a game is fully
-// reproducible from its seed plus the list of decisions made.
+// The game's dice: a small random number generator that starts from a "seed".
+// The same seed always produces the same sequence of numbers, so a game can be
+// replayed exactly from its seed plus the decisions made. Every shuffle, coin
+// flip, die roll and random discard in the engine comes from one of these.
+// (The method is called mulberry32.)
 
 export class RNG {
   /** @param {number} seed */

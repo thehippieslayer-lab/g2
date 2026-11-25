@@ -1,3 +1,10 @@
+// Helpers for the tests. A test builds a small rigged game with scenario(),
+// makes moves by picking options by their text with pick(), and then checks the
+// result. Example:
+//
+//   const g = scenario({ hand: ['cutlass'], field: ['common_frog'] }, { field: ['derek'] });
+//   pick(g, 'Play Cutlass');            // player 0 plays it
+//   assert.equal(g.atk(mon(g, 0, 'common_frog')), 2);
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/index.js';

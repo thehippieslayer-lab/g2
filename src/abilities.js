@@ -1,10 +1,42 @@
-// Card scripts. Each is a generator taking the Game (`g`) so it can ask players
-// for decisions with `yield*`. Abilities that are woven into the combat/effect
-// flow itself (sentinels, Gourdian, Lichryre, Winged Serpent, Shifclops, Bunnit,
-// Guardian Angel, Snimby, Shockfin Eel, Krozik, Ghoul Soldier, Muglu, Bug,
-// Bonbon, King Frog, Varm, Greta, the set 2 auras, redirects, upgrades and
-// activated abilities, and every reaction Effect card) live in engine.js next
-// to the step they modify.
+// Card scripts: what each card DOES, for the cards simple enough to describe in
+// a few lines.
+//
+// HOW TO READ A SCRIPT
+// --------------------
+// Scripts are grouped by when they happen. The key is the card's id from cards.js:
+//
+//   ON_SUMMON     the card says "Summon: ..."            (g, monster, player, info)
+//   ON_ATTACK     "When this monster attacks ..."        (g, monster, player, atk)
+//   ON_DESTROYED  "When this monster is destroyed ..."   (g, monster, player, cause)
+//   EFFECTS       Effect cards played from the hand      resolve(g, player, card)
+//
+// g is the Game, and gives you everything a script needs:
+//
+//   yield* g.confirm(p, 'question?')              ask Yes / No
+//   yield* g.targetMonster(p, 'which?', list)     let p pick a monster (may be null)
+//   yield* g.choosePlayer(p, 'who?', list)        let p pick a player
+//   g.flip(p) / g.roll(p)                         coin (true = heads) / six-sided die
+//   g.draw(p, n)  g.mill(p, n)  g.discardFromHand(p, card)
+//   g.gainAtk(m, n)   m.hpMod += n                change attack / maximum health
+//   yield* g.dealDamage(m, n, { kind: 'effect' })
+//   yield* g.destroy(m, { kind: 'effect', direct: true })
+//   yield* g.gainPoints(p, n, 'why')   yield* g.losePoints(p, n, 'why')
+//   g.emit('info', 'text for the game log')
+//   g.monstersOf(p)  g.allMonsters()  g.opponents(p)
+//
+// Anything that asks a player a question, or might destroy something, must be
+// called with "yield*" (see the top of engine.js for why).
+//
+// An Effect card may also have playable(g, player, card). It returns false when
+// playing the card would do nothing, so the card is not offered.
+//
+// NOT EVERYTHING IS HERE
+// ----------------------
+// An ability that changes how a step of the game works lives in engine.js, next
+// to that step. Search engine.js for the card's id. That covers: sentinels and
+// redirects, anything that reacts to being targeted or damaged, auras and extra
+// attacks, activated abilities (Clair, Glorp, ...), Upgrade Monsters, and every
+// Reaction card.
 
 import { nameHas, typesOf } from './cards.js';
 
@@ -178,6 +210,8 @@ export const ON_DESTROYED = {
   },
 };
 
+// Shared by Axolotitan and Salamicro: offer to put the named monster into play
+// from the hand or discard pile. Creator ruling: no cost is paid for this.
 function* reviveByName(g, p, cardId, prompt) {
   const opts = [];
   const inHand = p.hand.find((c) => c.cardId === cardId);

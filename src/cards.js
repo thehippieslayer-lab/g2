@@ -1,10 +1,22 @@
-// G2 (Gremlins & Goobers) card database.
-// Transcribed from the card images in the project root. `images` lists every
-// art file for the card (alt arts included); the first one is the default.
+// G2 (Gremlins & Goobers) card database: every card, exactly as printed.
 //
-// cost: sacrifice cost. 0 = normal summon. Guardian Angel and Forfalgandr print
-// "X" (costX): per the creator that means "no cost", which is not a 0 cost, so
-// cards that look at cost (Tsunami) do not see them. Both are summon-restricted.
+// This file only DESCRIBES cards (name, cost, attack, health, rules text,
+// picture). What a card does when played is written in abilities.js, or in
+// engine.js for abilities that change a step of the game.
+//
+// One line per card, using these helpers:
+//   m(id, name, cost, attack, health, rarity, text, images, extra)   a monster
+//   e(id, name, rarity, text, images, extra)                         an Effect card
+//   u(id, name, baseId, +attack, +health, rarity, text, images, x)   an Upgrade Monster
+//
+// id is the name the code uses for the card: lower case with underscores. It is
+// also what deck lists store, so never rename an id once decks exist.
+// images lists the picture files in the project folder (alternate art included);
+// the first one is the one shown.
+// cost is how many of your monsters you must sacrifice to summon it. 0 means an
+// ordinary summon. Guardian Angel and Forfalgandr print "X" (costX): the creator
+// says that means "no cost", which is not the same as 0, so cards that look at
+// cost (Tsunami) do not see them.
 
 /**
  * @typedef {Object} CardDef
@@ -367,6 +379,8 @@ export const SENTINEL_OF = { greta: 'thraxa', clair: 'nona', bonbon: 'korthus' }
  * none, so for them (and in addition) these words in the card's name count,
  * as the set 1 cards word it ("Gremlin" in its name).
  */
+// Example: "Feral Gremlin" is a Gremlin because of its name, while set 2's
+// Mothman is a Cryptid because its type line says so.
 const NAME_TYPES = ['Gremlin', 'Frog', 'Witch', 'Fiend', 'Greta', 'Bonbon', 'Lizard', 'Serpent'];
 const TYPE_CACHE = new Map();
 export function typesOf(cardId) {

@@ -1,16 +1,79 @@
-// G2 rules engine.
+// G2 rules engine: the part of the project that knows the rules of the game.
 //
-// The whole game is one generator (`Game.run`). Whenever a player has to decide
-// something it yields a Decision and waits; `game.pending` holds that decision
-// and `game.submit([...optionIndexes])` answers it. All randomness comes from a
-// seeded RNG, so (setup + list of submitted answers) reproduces a game exactly:
-// that is how clone() and save/load work.
+// READ THIS FIRST
+// ---------------
+// Nothing in this file draws anything on screen. It only keeps track of the game
+// (who has which cards, how many points, whose turn it is) and works out what
+// each player is allowed to do next. The client, the server and the bots all
+// drive it the same way:
+//
+//   1. Look at game.pending. It is a question for one player, with a list of
+//      answers to pick from ("Summon Glorp", "Attack", "Yes", "No", ...).
+//   2. Call game.submit([n]) with the number of the answer picked.
+//   3. The engine carries on until it has another question, or the game is over
+//      (then game.result is set and game.pending is null).
+//
+// That is the whole interface. A player can never do anything that is not on the
+// list, so illegal moves are impossible by construction.
+//
+// HOW IT IS WRITTEN
+// -----------------
+// The game is written as one long function, Game.run(), that plays a game from
+// the first shuffle to the last point, top to bottom, the way you would explain
+// the rules out loud. Whenever it needs a player to decide something it PAUSES
+// (the JavaScript word is "yield") and hands out the question. submit() un-pauses
+// it with the answer. Functions that can pause have a star in front of their
+// name (*turn, *attack, ...) and are called with "yield*". If you add code that
+// asks a player something, it must be in a star function and be called that way.
+//
+// All luck (shuffles, coin flips, dice) comes from a random number generator
+// that starts from a "seed" number. Same seed + same answers = exactly the same
+// game. Saving a game is therefore just saving the setup and the list of answers
+// (see replay, clone, toJSON). Never use Math.random() in the engine: it would
+// break saving, undo and the bots' look-ahead.
+//
+// WORDS USED IN THE CODE
+// ----------------------
+//   player (p)     one seat at the table: points, deck, hand, discard, field
+//   card (c)       { iid, cardId, owner }. cardId says WHICH card it is
+//                  ('glorp'); iid is a number unique to this one physical copy
+//   monster (m)    a card on the field, plus everything that can change while it
+//                  is there (damage, bonuses, upgrade, ...). See newMonster()
+//   def            the printed card from cards.js (name, cost, attack, text)
+//   zone           where a card is: deck, hand, field, discard, or "limbo"
+//                  (an Effect card that has been played but not finished yet)
+//   S              shorthand for this.state, everything that changes in a game
+//   A / T          the attacking monster / the monster being targeted
+//   ap / dp        the attacking player / the defending player
+//
+// WHERE THINGS ARE (search for the dashed headings)
+// -------------------------------------------------
+//   driving        submit, save/load, concede
+//   queries        questions about the board that change nothing (attack value,
+//                  may this monster attack, what does this cost, ...)
+//   events         the game log
+//   decisions      asking players things; coin flips and dice
+//   card movement  draw, discard, summon, destroy
+//   damage         a monster taking damage, and what can interrupt that
+//   points         gaining and losing points; a player going out
+//   effect cards   playing an Effect card and how opponents may respond
+//   combat         one attack from start to finish
+//   actions        the list of things you may do on your turn, and doing them
+//   sandbox        cheat commands for the test bench
+//   turn flow      the phases of a turn; the main loop of the game
+//   view           what each player is allowed to see
+//
+// Simple card abilities live in abilities.js. An ability is in this file instead
+// when it changes one of the steps above (for example a card that redirects an
+// attack is inside the combat code). To add a card, start with CONTRIBUTING.md.
 
 import { CARDS, SENTINEL_OF, nameHas, typesOf } from './cards.js';
 import { RNG } from './rng.js';
 import { ON_SUMMON, ON_ATTACK, ON_DESTROYED, EFFECTS } from './abilities.js';
 import { validateDeck } from './deck.js';
 
+// House rules. Pass { config: { ... } } when creating a Game to change any of
+// them. Values marked "placeholder" are not in the rules text we have.
 export const DEFAULT_CONFIG = {
   startingPoints: 10, // not stated in the rules file - placeholder
   openingHand: 5,
@@ -24,6 +87,12 @@ export const DEFAULT_CONFIG = {
   maxTurns: 0, // 0 = no limit; otherwise the game is a draw after this many turns
 };
 
+// "Signals" are how the engine stops what it is doing from deep inside a card
+// effect. They are thrown like errors and caught in run():
+//   GameOverSignal  somebody won (or it is a draw): stop the game
+//   EndTurnSignal   the turn ends right now (Self Defense Ducky, a concession)
+//   RefreshSignal   the board changed while a player was choosing an action,
+//                   so work out the list of actions again
 class GameOverSignal {
   constructor(winner, reason) {
     this.winner = winner;
@@ -49,6 +118,9 @@ export class Game {
    * @param {{players: {name: string, deck: string[]}[], seed?: number, config?: object,
    *          firstPlayer?: number, shuffle?: boolean, debugSetup?: (g: Game) => void}} setup
    */
+  // Sets up a new game and immediately plays up to the first question.
+  // Everything that changes during a game is in this.state, so that is the one
+  // place to look when you wonder "where is X remembered?".
   constructor(setup) {
     this.setup = setup;
     if (setup.format) {
@@ -58,6 +130,8 @@ export class Game {
     }
     this.config = { ...DEFAULT_CONFIG, ...(setup.config || {}) };
     this.rng = new RNG(setup.seed ?? 1);
+    // events: the game log (see emit). history: every answer given so far, which
+    // is all that is needed to rebuild this exact game (see replay).
     this.events = [];
     this.history = [];
     /** @type {Decision|null} */
@@ -73,6 +147,7 @@ export class Game {
       turn: 0,
       active: 0,
       phase: 'setup',
+      // turn counts every turn taken by anyone. active is the seat whose turn it is.
       limbo: [], // effect cards that are mid-resolution
       chainDepth: 0,
       destroyedThisTurn: 0,
@@ -91,6 +166,11 @@ export class Game {
         discard: [],
         field: [],
         eliminated: false,
+        // Each player's four piles follow. deck[0] is the top card.
+        // The values below are reminders left by cards: "Tax Cut was played this
+        // turn", "this player may not attack next turn", and so on. Most are wiped
+        // in endTurn(). A name ending in Next means "applies on this player's next
+        // turn"; the matching Active one means "applies right now".
         // per-turn / lingering flags
         sacSummons: 0, // sacrifice summons made this turn
         taxCut: 0,
@@ -120,6 +200,8 @@ export class Game {
     this.advance(undefined);
   }
 
+  // ==== DRIVING THE GAME =====================================================
+  // How the outside world (client, server, bots, tests) moves the game along.
   // ------------------------------------------------------------------ driving
 
   /**
@@ -176,6 +258,8 @@ export class Game {
     return this;
   }
 
+  // advance: un-pause the game with an answer. step: look at what it paused
+  // on next, which is either a new question or the final result.
   advance(input) {
     this.step(this.gen.next(input));
   }
@@ -202,16 +286,26 @@ export class Game {
   static fromJSON(json) {
     return Game.replay(json.setup, json.history);
   }
+  // An independent copy of this game in its current position. The bots use
+  // copies to try a move and see what happens.
   clone() {
     return Game.replay(this.setup, this.history);
   }
+  // A saveable version of the game: the setup plus the answers given so far.
   toJSON() {
     const { debugSetup, ...setup } = this.setup;
     return { setup, history: this.history };
   }
 
+  // ==== QUESTIONS ABOUT THE BOARD ============================================
+  // None of these change anything. They answer things like "what is this
+  // monster's attack right now?" or "may this player summon?". Card abilities
+  // that are always on (auras, "may attack twice") are worked out here every
+  // time they are asked for, so they can never get out of date.
   // ------------------------------------------------------------------ queries
 
+  // P: the player in seat number id. def: the printed card for a card id, a
+  // card or a monster.
   P(id) {
     return this.state.players[id];
   }
@@ -249,6 +343,7 @@ export class Game {
   noCost(m) {
     return !!this.def(m).costX && !m.paid;
   }
+  // Players who have not been knocked out.
   alive() {
     return this.state.players.filter((p) => !p.eliminated);
   }
@@ -266,6 +361,8 @@ export class Game {
   monstersOf(p) {
     return p.field.filter((m) => !m.phasedOut);
   }
+  // allMonsters: every monster in play. onField: is this monster still in play?
+  // (Check this after anything that could have removed it.)
   allMonsters() {
     return this.state.players.flatMap((p) => (p.eliminated ? [] : this.monstersOf(p)));
   }
@@ -290,6 +387,7 @@ export class Game {
   dovers(m) {
     return this.allMonsters().filter((x) => x !== m && x.cardId === 'dover_demon').length;
   }
+  // Bonuses a monster gets from OTHER cards in play, added on top of its own.
   atkAura(m) {
     if (this.immune(m)) return 0;
     return this.gretaAura(m) + (this.hasType(m, 'Demon') ? this.dovers(m) : 0);
@@ -304,6 +402,11 @@ export class Game {
     const x = d.statsX ? this.P(m.owner).hand.length : d[stat];
     return x + (m.upgrade ? CARDS[m.upgrade.cardId][stat] : 0) + m.equips.filter((e) => e.cardId === equip).length;
   }
+  // The numbers shown on the board. Attack = printed + upgrade/equips +
+  // permanent changes (atkMod) + this-turn changes (tempAtk) + auras.
+  // Health = maximum health minus damage taken this turn. Damage is wiped at
+  // the end of every turn (see endTurn), so only maximum health lasts.
+  // ml: a label like "Glorp (1/1)" for prompts and the log.
   atk(m) {
     return Math.max(0, this.printed(m, 'atk', 'shortsword') + m.atkMod + m.tempAtk + this.atkAura(m));
   }
@@ -317,6 +420,7 @@ export class Game {
     return `${this.cardName(m)} (${this.atk(m)}/${this.health(m)})`;
   }
 
+  // How many attacks this monster gets this turn: 1, plus whatever cards add.
   attacksAllowed(m) {
     const p = this.P(m.owner);
     const free = !this.immune(m); // Bullfrog ignores card effects, helpful ones included
@@ -330,6 +434,7 @@ export class Game {
     if (this.is(m, 'mecha_snimby')) n += p.mechSeaBonus;
     return n;
   }
+  // May this monster attack right now?
   canAttack(m) {
     const p = this.P(m.owner);
     if (!this.onField(m) || p.truceActive || m.cantAttackTurns > 0) return false;
@@ -338,13 +443,17 @@ export class Game {
     // Wendigo: one attack at each opposing monster
     return this.is(m, 'wendigo') && this.opponents(p).some((o) => this.monstersOf(o).some((t) => !m.hit.includes(t.iid)));
   }
+  // False while Roadblock or ELECTROCUTE!! is stopping this player.
   canPlayEffects(p) {
     return !p.roadblockActive && !p.effectLock;
   }
+  // Sacrifice Summons are limited per turn (config.sacrificeSummonsPerTurn).
   canSacrificeSummon(p) {
     const limit = this.config.sacrificeSummonsPerTurn;
     return !limit || p.sacSummons < limit;
   }
+  // How many monsters must be sacrificed for this card right now, after Tax
+  // Cut (-1 each) and Soul Jar (-2 each).
   effectiveCost(p, cardId) {
     const d = CARDS[cardId];
     const printed = d.cost || 0;
@@ -370,11 +479,16 @@ export class Game {
   summonTax(p) {
     return this.opponents(p).some((o) => this.controls(o, 'the_hat_man')) ? 1 : 0;
   }
+  // False only when The Hat Man's 1 point charge cannot be paid.
   canSummon(p) {
     const tax = this.summonTax(p);
     return !tax || this.canPay(p, tax);
   }
 
+  // ==== THE GAME LOG =========================================================
+  // Every visible thing that happens is recorded with emit(type, message).
+  // The message is what players read in the log. The type and extra data let
+  // a client react (play a sound, flash a card). Events never affect the rules.
   // ------------------------------------------------------------------- events
 
   emit(type, msg, data = {}) {
@@ -383,6 +497,17 @@ export class Game {
     if (this.onEvent) this.onEvent(ev);
   }
 
+  // ==== ASKING PLAYERS THINGS ================================================
+  // choose() is the only place the game pauses. Everything else here is a
+  // shortcut built on it. Each option is { label, value, data }: label is the
+  // text shown, value is what the engine gets back, data is extra detail for
+  // the client (for example which card on the board the option is about).
+  //
+  //   choose        pick between min and max options; returns a list of values
+  //   chooseOne     pick exactly one. If there is only one option it is taken
+  //                 without asking (config.autoResolveForced)
+  //   confirm       a Yes / No question; returns true or false
+  //   choosePlayer  pick a player
   // ---------------------------------------------------------------- decisions
 
   *choose(player, prompt, options, { min = 1, max = 1, kind = 'choice' } = {}) {
@@ -413,6 +538,7 @@ export class Game {
   *choosePlayer(player, prompt, candidates) {
     return yield* this.chooseOne(player, prompt, candidates.map((c) => ({ label: c.name, value: c, data: { player: c.id } })), 'player');
   }
+  // Turn lists of monsters or cards into options for the functions above.
   monsterOptions(monsters) {
     return monsters.map((m) => ({
       label: `${this.ml(m)} - ${this.P(m.owner).name}`,
@@ -465,6 +591,8 @@ export class Game {
     for (const c of cards) this.discardFromHand(p, c);
     return n;
   }
+  // Shifclops: when targeted, its owner may flip a coin; heads, it goes back
+  // into the deck and is no longer a target. Returns true if it got away.
   *shifclopsDodge(m) {
     const p = this.P(m.owner);
     if (!(yield* this.confirm(p, 'Shifclops is targeted. Flip a coin to return it to your deck?'))) return false;
@@ -473,6 +601,8 @@ export class Game {
     return true;
   }
 
+  // Coin flips and dice. Always use these (never Math.random) so games can be
+  // replayed. The sandbox can force the result for testing.
   flip(p) {
     const roll = this.rng.next() < 0.5;
     const heads = this.state.forcedCoin ? this.state.forcedCoin === 'heads' : roll;
@@ -486,6 +616,8 @@ export class Game {
     return n;
   }
 
+  // ==== MOVING CARDS =========================================================
+  // Drawing, discarding, putting monsters into play and taking them off again.
   // ------------------------------------------------------------ card movement
 
   shuffle(p) {
@@ -504,6 +636,7 @@ export class Game {
       this.emit('draw', `${p.name} draws a card`, { player: p.id, secret: { player: p.id, cardId: c.cardId } });
     }
   }
+  // "Mill": put the top n cards of a deck straight into the discard pile.
   mill(p, n = 1) {
     for (let i = 0; i < n; i++) {
       const c = p.deck.shift();
@@ -523,6 +656,9 @@ export class Game {
     return true;
   }
 
+  // What the engine remembers about a monster while it is on the field. A card
+  // that leaves the field and comes back is a brand new monster: all of this
+  // is forgotten.
   newMonster(card) {
     return {
       iid: card.iid,
@@ -550,6 +686,8 @@ export class Game {
       paid: 0, // monsters sacrificed to summon it
     };
   }
+  // Change a monster's attack. temp = true means "until end of turn". Gains
+  // are also counted separately so Forbidden Power can double them.
   gainAtk(m, n, temp = false) {
     if (temp) {
       m.tempAtk += n;
@@ -559,6 +697,7 @@ export class Game {
       if (n > 0) m.atkGainPerm += n;
     }
   }
+  // Stop a monster attacking for a number of its controller's turns.
   setCantAttack(m, turns) {
     m.cantAttackTurns = Math.max(m.cantAttackTurns, turns);
     m.cantAttackSetTurn = this.state.turn;
@@ -609,6 +748,8 @@ export class Game {
     yield* this.afterLeave(m, p);
     return true;
   }
+  // Things that happen whenever a monster leaves the field for any reason.
+  // Balthos: when it leaves, its controller's Gremlins are destroyed.
   *afterLeave(m, p) {
     if (m.cardId === 'balthos' && !p.eliminated) {
       for (const g of this.monstersOf(p).filter((x) => this.isGremlin(x))) {
@@ -625,6 +766,13 @@ export class Game {
     return null;
   }
 
+  // A monster is destroyed. In order:
+  //   1. check whether something protects it
+  //   2. move it (and anything attached) to the discard pile
+  //   3. its controller loses 1 point (the basic rule of the game)
+  //   4. abilities of the monster that killed it (Krozik, Ghoul Soldier, ...)
+  //   5. its own "when destroyed" ability
+  //   6. offer Forfalgandr if this player has now lost 2 or more monsters
   /** cause: {kind:'combat', attacker, atk} | {kind:'effect', direct?} (direct: a card says "destroy") */
   *destroy(m, cause) {
     const p = this.P(m.owner);
@@ -718,6 +866,8 @@ export class Game {
     }
   }
 
+  // Forfalgandr can only be summoned once 2 or more of your monsters have been
+  // destroyed this turn, so it is offered right after each destruction.
   *forfalgandrWindow(p) {
     while (p.destroyedThisTurn >= 2) {
       const c = p.hand.find((x) => x.cardId === 'forfalgandr');
@@ -728,6 +878,12 @@ export class Game {
     }
   }
 
+  // ==== DAMAGE ===============================================================
+  // dealDamage(T, amount, cause) is the one place a monster takes damage,
+  // whether from an attack (cause.kind 'combat') or a card ('effect'). Before
+  // the damage lands, the defending player is offered each card that could
+  // change it, in this order: Loveland Frogman, Bounce Back, Deflect,
+  // Lichryre Revival. If the monster ends up at 0 health it is destroyed.
   // ------------------------------------------------------------------- damage
 
   *dealDamage(T, amount, cause) {
@@ -818,6 +974,11 @@ export class Game {
     }
   }
 
+  // ==== POINTS ===============================================================
+  // Points are the life total. A player at 0 is out; the last player left
+  // wins. "Losing" points (damage, card effects) is different from "paying"
+  // points as a cost (payPoints): cards that react to lost points, or prevent
+  // losing them, ignore payments.
   // ------------------------------------------------------------------- points
 
   *gainPoints(p, n, why = '') {
@@ -862,6 +1023,8 @@ export class Game {
     if (alive.length <= 1) throw new GameOverSignal(alive.length ? alive[0].id : null, reason);
     if (out.some((p) => p.id === this.state.active)) throw new EndTurnSignal();
   }
+  // Split The Bill can be played once you have lost 3 or more points in one
+  // turn, so it is offered each time you lose points.
   *splitTheBillWindow(p) {
     while (!p.eliminated && p.pointsLostThisTurn >= 3 && this.canPlayEffects(p)) {
       const c = p.hand.find((x) => x.cardId === 'split_the_bill');
@@ -876,6 +1039,17 @@ export class Game {
     }
   }
 
+  // ==== EFFECT CARDS =========================================================
+  // Playing an Effect card goes like this:
+  //   1. the card moves to "limbo" (on the table, not yet in the discard pile)
+  //   2. each opponent may respond: Muglu (discard 1, draw 1), then Effect
+  //      Shield (cancel it), then Bug (coin flip to steal it)
+  //   3. if it was not cancelled, the card's script in abilities.js runs,
+  //      twice if its player has Bonbon
+  //   4. when the outermost card has finished, everything in limbo goes to the
+  //      discard piles
+  // A response is itself an Effect card, so it goes through the same steps
+  // (that is how an Effect Shield can be Effect Shielded).
   // ------------------------------------------------------------- effect cards
 
   /**
@@ -967,6 +1141,8 @@ export class Game {
     for (const c of this.state.limbo.splice(0)) this.P(c.owner).discard.push(c);
     this.state.chainDepth = 0;
   }
+  // May this Effect card be played from the hand on your own turn? Reaction
+  // cards say no: they are only offered at the moment they react to.
   proactiveEffectPlayable(p, card) {
     const d = this.def(card);
     if (d.type !== 'effect' || d.reaction) return false;
@@ -974,6 +1150,17 @@ export class Game {
     return !e.playable || e.playable(this, p, card);
   }
 
+  // ==== COMBAT ===============================================================
+  // One attack runs through attack():
+  //   1. the attacker's "when this monster attacks" ability
+  //   2. targeting: the defender's chances to change or stop the attack
+  //      (monsterTargeting for an attack on a monster, directTargeting for an
+  //      attack on a player)
+  //   3. damage: a direct attack costs the player 1 point; an attack on a
+  //      monster deals the attacker's attack value to it. The defending
+  //      monster does NOT hit back.
+  // "atk" is a small record of the attack in progress. Setting atk.negated
+  // means the attack was stopped and no damage happens.
   // ------------------------------------------------------------------- combat
 
   /** target: {monster} or {player} (direct attack) */
@@ -1025,6 +1212,14 @@ export class Game {
     yield* this.checkDeaths();
   }
 
+  // Everything that can happen between "I attack that monster" and the damage.
+  // It is a loop because the target can change several times: each time it
+  // does, the new target gets its own chance to respond. atk.visited remembers
+  // monsters that have already been the target so two cards cannot pass an
+  // attack back and forth forever. Order for each target:
+  //   Armored Lizard -> sentinels (forced) -> optional redirects (Gourdian,
+  //   Medford Shmoos, Guardian Angel, Lichryre) -> the target's own "when
+  //   targeted" ability -> reaction cards (Divine Judgement, zap, EXPLODE!!)
   *monsterTargeting(atk) {
     const A = atk.attacker;
     const ap = this.P(A.owner);
@@ -1232,6 +1427,8 @@ export class Game {
     return false;
   }
 
+  // The same idea for an attack aimed at a player: Bunnit may jump in front,
+  // then Divine Judgement and Self Defense Ducky are offered.
   *directTargeting(atk) {
     const dp = atk.defender;
     const A = atk.attacker;
@@ -1266,6 +1463,13 @@ export class Game {
     }
   }
 
+  // ==== YOUR TURN: WHAT YOU MAY DO ===========================================
+  // legalActions(p) builds the menu the active player picks from. perform()
+  // carries out the one they picked. Each action is a small record such as
+  //   { type: 'summon', iid: 12, mode: 'sacrifice', label: 'Sacrifice Summon ...' }
+  // type is one of: summon, upgrade, effect, ability, attack, combat (go to the
+  // Combat Phase), end (end the turn). A new kind of activated ability needs a
+  // line in both functions: one to offer it, one to do it.
   // ------------------------------------------------------------------ actions
 
   /** Everything the active player may do right now. */
@@ -1396,6 +1600,7 @@ export class Game {
     return acts;
   }
 
+  // Carry out one action from legalActions().
   *perform(p, a) {
     const S = this.state;
     const fieldM = (iid) => p.field.find((m) => m.iid === iid);
@@ -1548,6 +1753,9 @@ export class Game {
     }
   }
 
+  // ==== SANDBOX CHEATS =======================================================
+  // Used by the test bench (sandbox/) and by the tests to set up a situation:
+  // hand out cards, set points, fix coin flips. Not reachable in a real match.
   // ------------------------------------------------------------------ sandbox
 
   /**
@@ -1641,6 +1849,11 @@ export class Game {
     }
   }
 
+  // ==== THE TURN =============================================================
+  // A turn is: start of turn -> Draw Phase -> Main Phase -> Combat Phase ->
+  // end of turn. Main and Combat are one loop that keeps offering the menu
+  // from legalActions() until the player ends the turn. Once you go to combat
+  // you cannot go back to the Main Phase.
   // --------------------------------------------------------------- turn flow
 
   *turn(p) {
@@ -1716,6 +1929,8 @@ export class Game {
     }
   }
 
+  // End of turn clean-up: discard down to the hand limit, heal every monster,
+  // and wipe the "this turn only" reminders.
   *endTurn(p) {
     const S = this.state;
     S.phase = 'end';
@@ -1764,6 +1979,8 @@ export class Game {
     yield* this.checkDeaths();
   }
 
+  // The whole game, start to finish: deal opening hands, pick who goes first,
+  // then take turns until somebody wins (a GameOverSignal arrives).
   *run() {
     const S = this.state;
     try {
@@ -1806,6 +2023,10 @@ export class Game {
     }
   }
 
+  // ==== WHAT PLAYERS MAY SEE =================================================
+  // The engine knows every hidden card, so nothing outside it should read
+  // game.state directly. Clients get view(), which hides other players' hands
+  // and the order of the decks.
   // --------------------------------------------------------------------- view
 
   /** State as one player is allowed to see it (pass null for a spectator, 'all' for everything). */

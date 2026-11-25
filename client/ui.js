@@ -1,4 +1,6 @@
-// Small DOM helpers shared by the client screens.
+// Small helpers shared by the client screens: finding and creating page
+// elements, the pop-up message at the bottom of the window, and the card
+// preview pane.
 import { CARDS, CARD_BACK } from '../src/index.js';
 import { typesOf } from '../src/cards.js';
 

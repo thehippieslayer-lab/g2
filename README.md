@@ -17,6 +17,8 @@ npm run server        # no window: serve the client at http://localhost:5180 for
 
 ## Developing
 
+Want to add a card or fix a rule? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Every source file opens with a plain-English note on what it does.
+
 ```
 npm test              # 134 tests, including fuzzed bot-vs-bot games and an online match over HTTP
 npm run sim           # bot-vs-bot stats: node tools/sim.js [games] [greedy|random] [players] [--log]

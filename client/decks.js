@@ -1,4 +1,6 @@
-// Saved decks (kept in this browser/app's local storage) and the deck builder screen.
+// Saved decks and the deck builder screen. Decks are kept in the app's local
+// storage on this computer (nothing is uploaded). Starter decks come from
+// src/decks.js and cannot be changed, only copied.
 import { CARDS, CARD_LIST, STARTER_DECKS, DEFAULT_FORMAT, validateDeck, parseDeckList, formatDeckList } from '../src/index.js';
 import { $, el, fill, button, toast, cardImage, showPreview, countCards, sortedIds, kindOf } from './ui.js';
 import { typesOf } from '../src/cards.js';

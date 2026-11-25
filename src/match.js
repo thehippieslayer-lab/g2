@@ -1,4 +1,6 @@
-// A match: several games between the same players, with side-decking between games.
+// A match: several games between the same players (best of 1, 3, 5, ...), with
+// side-decking between games. A Game (engine.js) is one game; a Match owns the
+// Game being played and keeps the score.
 //
 //   const match = new Match({ players: [{name, deck, side}, ...], bestOf: 3, seed: 1 });
 //   match.game            // the Game being played (use match.submit, not game.submit)
@@ -7,7 +9,8 @@
 //   match.nextGame();
 //   match.result          // { winner, wins } once the match is over
 //
-// Like a Game, a match is deterministic: toJSON() -> Match.fromJSON().
+// The loser of a game goes first in the next one. Like a Game, a match can be
+// saved and rebuilt exactly: toJSON() -> Match.fromJSON().
 
 import { Game } from './engine.js';
 import { RNG } from './rng.js';

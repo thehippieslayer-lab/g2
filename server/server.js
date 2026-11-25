@@ -35,6 +35,14 @@ class HttpError extends Error {
 }
 
 /** The request handler plus the room table (exported so tests can drive it). */
+// Builds the server's logic without opening a network port, so the tests can
+// call it directly. How online play works:
+//   - A "room" is one match between two players, found by a 5 letter code.
+//   - When you create or join a room you get a secret token. It proves which
+//     seat you are; every later request must carry it.
+//   - The server keeps the only copy of the match and sends each player only
+//     what their seat may see (see src/session.js), so reading the network
+//     traffic does not reveal the opponent's hand.
 export function createApp() {
   /** @type {Map<string, any>} */
   const rooms = new Map();
@@ -269,6 +277,8 @@ export function createApp() {
 }
 
 /** This computer's addresses on the local network. */
+// This computer's addresses on the local network, for telling a friend where
+// to connect.
 export function lanAddresses() {
   return Object.values(os.networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
 }
@@ -277,6 +287,9 @@ export function lanAddresses() {
  * Start listening. By default only this computer can connect; `openLan()` (or
  * lan: true) also listens on the network addresses so another computer can join.
  */
+// Start listening. By default only this computer can connect (127.0.0.1).
+// lan: true also accepts players on the same network. If the port is taken it
+// tries the next few.
 export async function startServer({ port = 5180, lan = false, tries = 10 } = {}) {
   const app = createApp();
   const servers = [];

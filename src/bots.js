@@ -1,4 +1,17 @@
-// Simple automatic players. A bot is (game, decision, rng) => number[] of option indexes.
+// Computer players ("bots").
+//
+// A bot is just a function that is handed a question and returns its answer:
+//   (game, decision, rng) => [option numbers]
+// It sees the same list of options a person would, so a bot cannot cheat or make
+// an illegal move.
+//
+//   randomBot   picks at random. Useful for stress-testing the engine.
+//   greedyBot   scores each option with simple rules of thumb and takes the best.
+//   smartBot    tries each option on a copy of the game, plays the rest of the
+//               turn out, and keeps the option that leaves the best position
+//               (as judged by evaluate()). The client's "Hard" NPC.
+//
+// playOut() runs a whole game between bots. The tests and tools/sim.js use it.
 import { RNG } from "./rng.js";
 
 function pickN(decision, rng, n) {
@@ -74,6 +87,8 @@ const cardWorth = (g, c) => {
 const monsterWorth = (g, m) => g.atk(m) + g.maxHp(m) - 0.5 * m.damage + 2 * (g.def(m).cost || 0) + 1;
 
 /** How good the position looks for player `me` (higher is better). */
+// How good is this position for player "me"? Bigger is better. It is a rough
+// guess from points, monsters and cards in hand; smartBot compares these numbers.
 export function evaluate(g, me) {
   if (g.result) return g.result.winner === me ? 1e6 : g.result.winner == null ? -1e3 : -1e6;
   const S = g.state;
@@ -124,6 +139,8 @@ const isMulti = (d) => d.max > 1 || d.min !== 1;
  * The copy gets its own dice, so the bot cannot foresee coin flips, and
  * opponents are assumed not to respond, so it does not peek at their hands.
  */
+// Try out the rest of the turn on a copy of the game and report the best score
+// reachable. depth limits how many decisions ahead it looks.
 function explore(game, path, me, diceSeed, depth) {
   const c = game.clone();
   c.rng = new RNG(diceSeed);

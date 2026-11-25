@@ -1,5 +1,6 @@
-// G2 desktop app (Electron). Starts the game server inside the app and shows
-// the client in a window. Hosting an online match uses that same server.
+// G2 desktop app. Electron is a way to ship a web page as a normal program:
+// this file starts the game server inside the app and opens a window showing
+// the client from it. Hosting an online match uses that same server.
 import { app, BrowserWindow, Menu, shell } from 'electron';
 import { startServer } from '../server/server.js';
 
