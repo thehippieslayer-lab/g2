@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G2 Sandbox</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="board">
+    <section class="side" id="side1">
+      <div class="bar" id="bar1"></div>
+      <div class="hand" id="hand1"></div>
+      <div class="field" id="field1"></div>
+    </section>
+
+    <section id="prompt"></section>
+
+    <section class="side" id="side0">
+      <div class="field" id="field0"></div>
+      <div class="hand" id="hand0"></div>
+      <div class="bar" id="bar0"></div>
+    </section>
+  </main>
+
+  <aside id="panel">
+    <div id="preview">
+      <div class="pcard" id="previewCard"></div>
+      <div id="previewText"><h3>G2 Sandbox</h3><p>Hover a card to read it.</p></div>
+    </div>
+
+    <details class="box" open>
+      <summary>Players</summary>
+      <div class="row"><label>Bottom</label><select id="ctl0"><option value="human">Human</option><option value="smart">NPC (smart)</option><option value="greedy">NPC (simple)</option><option value="random">NPC (random)</option></select></div>
+      <div class="row"><label>Top</label><select id="ctl1"><option value="human">Human</option><option value="smart" selected>NPC (smart)</option><option value="greedy">NPC (simple)</option><option value="random">NPC (random)</option></select></div>
+      <div class="row"><label>NPC speed</label><input type="range" id="speed" min="0" max="1500" step="50" value="500"></div>
+      <div class="row"><label><input type="checkbox" id="showHands" checked> Show NPC hand</label></div>
+    </details>
+
+    <details class="box" open>
+      <summary>Dev tools <span id="devState"></span></summary>
+      <div class="row">
+        <input id="cardSearch" list="cardList" placeholder="Card name...">
+        <datalist id="cardList"></datalist>
+      </div>
+      <div class="row">
+        <select id="givePlayer"><option value="0">Bottom</option><option value="1">Top</option></select>
+        <label><input type="checkbox" id="giveTrigger" checked> Summon effect</label>
+      </div>
+      <div class="row btns">
+        <button data-give="hand">To hand</button>
+        <button data-give="field">To field</button>
+        <button data-give="discard">To discard</button>
+        <button data-give="deckTop">To deck top</button>
+      </div>
+      <div class="row"><label>Click tool</label>
+        <select id="clickTool">
+          <option value="play">Play (normal)</option>
+          <option value="destroy">Destroy monster</option>
+          <option value="bounce">Return to hand</option>
+          <option value="atk">+1 ATK</option>
+          <option value="hp">+1 HP</option>
+          <option value="delete">Delete card</option>
+        </select>
+      </div>
+      <div class="row"><label>Coin</label>
+        <select id="coin"><option value="">Random</option><option value="heads">Always heads</option><option value="tails">Always tails</option></select>
+        <label>d6</label>
+        <select id="die"><option value="">Random</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </div>
+      <div class="row btns">
+        <button data-dev="draw0">Bottom draws</button>
+        <button data-dev="draw1">Top draws</button>
+        <button data-dev="ready">Ready all</button>
+      </div>
+      <div class="row"><label>Points</label>
+        <span>Bottom</span><input type="number" id="pts0" min="1" max="99">
+        <span>Top</span><input type="number" id="pts1" min="1" max="99">
+        <button id="setPts">Set</button>
+      </div>
+      <div class="row btns"><button id="undo">Undo</button><button id="concede">Concede (bottom)</button></div>
+    </details>
+
+    <details class="box">
+      <summary>New game</summary>
+      <div class="row"><label>Seed</label><input type="number" id="seed" value="1"></div>
+      <div class="row"><label>Start points</label><input type="number" id="startPts" value="10" min="1"></div>
+      <div class="row"><label>Setup</label>
+        <select id="setupMode">
+          <option value="empty">Empty hands (test bench)</option>
+          <option value="decks">Play with decks</option>
+        </select>
+      </div>
+      <div class="row"><label>Bottom deck</label><select id="deck0" class="deckSel"></select></div>
+      <div class="row"><label>Top deck</label><select id="deck1" class="deckSel"></select></div>
+      <details id="customBox">
+        <summary>Custom deck list</summary>
+        <textarea id="deckText" rows="8" spellcheck="false" placeholder="3 Glorp&#10;2 Cutlass&#10;...&#10;&#10;Side:&#10;2 Effect Shield"></textarea>
+        <div class="row btns"><select id="loadStarter"></select><button id="checkDeck">Check</button></div>
+        <div id="deckMsg"></div>
+      </details>
+      <div class="row"><label>First player</label><select id="first"><option value="0">Bottom</option><option value="1">Top</option><option value="random">Random</option></select></div>
+      <div class="row btns"><button id="newGame">Start new game</button></div>
+    </details>
+
+    <div class="box" id="logBox">
+      <div class="logHead">Log</div>
+      <div id="log"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="overlay" hidden><div id="overlayInner"><div id="overlayTitle"></div><div id="overlayCards"></div><button id="overlayClose">Close</button></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

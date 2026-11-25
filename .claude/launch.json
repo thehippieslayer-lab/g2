@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "g2-sandbox",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["tools/serve.js", "5173"],
+      "port": 5173
+    },
+    {
+      "name": "g2-client",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["server/server.js", "5180"],
+      "port": 5180
+    }
+  ]
+}

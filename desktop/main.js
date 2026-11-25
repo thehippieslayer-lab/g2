@@ -1,0 +1,63 @@
+// G2 desktop app (Electron). Starts the game server inside the app and shows
+// the client in a window. Hosting an online match uses that same server.
+import { app, BrowserWindow, Menu, shell } from 'electron';
+import { startServer } from '../server/server.js';
+
+const SMOKE = !!process.env.G2_SMOKE; // start, check the page loaded, print the result and quit
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  let win = null;
+  app.on('second-instance', () => {
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  });
+  app.on('window-all-closed', () => app.quit());
+
+  app.whenReady().then(async () => {
+    // A fixed port keeps saved decks: browser storage belongs to the address the page came from.
+    const server = await startServer({ port: 5180 });
+    Menu.setApplicationMenu(null);
+    win = new BrowserWindow({
+      width: 1440,
+      height: 900,
+      minWidth: 1000,
+      minHeight: 680,
+      backgroundColor: '#14181c',
+      title: 'G2: Gremlins & Goobers',
+      autoHideMenuBar: true,
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    });
+    // The window only ever shows the game; anything else opens in the normal browser.
+    const own = (url) => url.startsWith(server.url + '/');
+    win.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:/.test(url)) shell.openExternal(url); // includes the dev sandbox, served by this app
+      return { action: 'deny' };
+    });
+    win.webContents.on('will-navigate', (e, url) => {
+      if (!own(url)) e.preventDefault();
+    });
+    win.webContents.on('before-input-event', (e, input) => {
+      if (input.type !== 'keyDown') return;
+      if (input.key === 'F11') win.setFullScreen(!win.isFullScreen());
+      if (input.key === 'F12') win.webContents.toggleDevTools();
+    });
+
+    if (SMOKE) {
+      const errors = [];
+      win.webContents.on('console-message', (e, level, message) => level >= 3 && errors.push(message));
+      win.webContents.on('did-fail-load', (e, code, desc) => errors.push(`load failed: ${desc}`));
+      win.webContents.once('did-finish-load', async () => {
+        await new Promise((r) => setTimeout(r, 1500));
+        const page = await win.webContents.executeJavaScript(
+          `({ title: document.title, menu: !document.getElementById('screen-menu').hidden, buttons: document.querySelectorAll('#screen-menu button').length, session: typeof window.g2 })`,
+        );
+        console.log('G2_SMOKE ' + JSON.stringify({ url: win.webContents.getURL(), port: server.port, page, errors }));
+        app.quit();
+      });
+    }
+    await win.loadURL(server.url + '/client/index.html');
+  });
+}

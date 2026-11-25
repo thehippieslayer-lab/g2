@@ -1,0 +1,100 @@
+Beginning the Game
+shuffle deck before you play
+draw 5 cards from your deck
+neither player reveals their hand at any time unless specifically directed to do so by a card effect
+roll a dice or flip a coin to determine who goes first
+draw 1 card at the beginning of your turn
+maximum of 7 cards in your hand
+maximun sidedeck of 15
+
+Turn Phases
+
+During your turn, there are 3 main phases of gameplay. 
+Draw Phase:
+You draw 1 card from the top of your deck
+Main Phase:
+You may summon monsters or play effects
+Combat Phase:
+You move to combat and attack your opponent(s) or any monsters they have on the field
+After combat, your turn automatically ends. 
+
+
+Card Zones
+
+Each player has 3 card zones. These include:
+The deck
+The deck of cards you play from
+The field
+The area in front of you where cards are played.
+The discard pile
+The pile of cards consisting of destroyed/sacrificed monsters and used spells 
+
+
+Hand Size
+
+During your turn, you may accumulate an infinite hand size, but at the end of your turn, you must discard until you have 7 cards total.
+
+Note: discard effects do not activate if discarding this way.
+
+Summoning Monsters
+
+In the top-right corner of a monster card, you will see a number. That number is the sacrifice cost, and is how monsters are summoned. In this example, you will see that Greta, Botany Witch's sacrifice cost is 3. 
+In order to play Greta, Botany Witch, you must sacrifice 3 monsters. (Select the monsters on your field that you wish to sacrifice and discard them) This is what's called a sacrifice summon. In most formats, you may only do this once per turn.
+When a monster has 0 for a sacrifice cost, you may normal summon it. You may do this as many times as you like during your main phase, but not after attacking.
+
+In some circumstances, it is possible to normal summon a monster that would otherwise be sacrifice summoned. You can do this by playing effects like Tax Cut or Soul Jar, which can potentially lower a sacrifice cost to 0. In this instance, you may play Soul Jar, then normal summon Fyndrim, Fiend Golem.
+When sacrifice summoning, monsters you sacrifice and discard do not count as being destroyed. You do not lose points for sacrificing.
+
+Playing Effect Cards
+
+During your turn, you may play as many Effect Cards as you like during your Main Phase or Combat Phase.
+Normally, you can only play Effect Cards during your turn, but some cards specify circumstances where you can play them outside of your turn.
+
+Combat
+
+In G2, the main goal is to attack opponents and their monsters until their points hit 0. 
+To initiate combat, you declare that you're moving to your Combat Phase, then say which of your monsters is attacking the opposing monsters. You choose which monsters you attack with and which opposing monsters you are attacking.
+You'll mainly look at the numbers on the bottom of a monster to determine combat.  When you attack one of your opponent's monsters, you subtract the Attack of your monster from the Health of the defending monster. If the defending monster's Health hits 0, it is destroyed and the controlling opponent loses 1 point.
+Each monster may attack once per turn, and the same monster may be targeted more than once.
+If the defending monster isn't destroyed, all health is restored at the end of your turn.
+After the Combat Phase, you must end your turn. 
+  Direct combat:
+When you or your opponent have no monsters to defend yourselves with, you can attack/be attacked directly. When attacked directly, the defending player loses 1 point per attack.
+For example, if player 1 controls 3 monsters and player 2 controls none, player 1 may attack directly 3 times and player 2 loses 3 points.
+
+Losing Points
+
+Throughout the game, you will lose points as your opponent(s) try to knock you out of the game. 
+
+There are 3 main ways you'll lose points:
+one of your monsters is destroyed
+you are attacked directly
+you are damaged by a card effect
+
+If your points get to 0, you lose the game.
+
+Effect Stacking
+
+When chaining effects, you can pull off some massive plays.
+One way to do this is by having Bonbon, Gatherer Witch on your field and using Bonbon's Wand. 
+
+Bonbon activates Bonbon's Wand twice, so you can choose an effect to play and play another Bonbon's Wand from your discard pile, chaining it in a loop.
+However, chained Effect Cards remain on the field until all effects resolve, and are then all sent to the discard pile. Therefore, this only works a maximum of 4 times for each Bonbon on the field.
+
+
+
+
+
+
+lichryre
+limited to 1 per deck
+soul jar
+limited to 2 per deck
+clair's wand
+limited to 1 per deck
+The Reaper
+limited to 1 per deck
+Thraxa, Greta's Sentinel
+Health is misprinted as 0, but should be treated as 6.
+Explode!!
+limited to 2 per deck

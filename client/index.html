@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G2: Gremlins &amp; Goobers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============================================================ menu -->
+<section id="screen-menu" class="screen center">
+  <div class="menu">
+    <h1>G2</h1>
+    <p class="sub">Gremlins &amp; Goobers</p>
+    <label class="fld">Your name <input id="playerName" maxlength="20" autocomplete="off"></label>
+    <button class="big primary" data-go="npc">Play the NPC</button>
+    <button class="big" data-go="online">Play online</button>
+    <button class="big" data-go="builder">Deck builder</button>
+    <a class="quiet" href="/sandbox/index.html" target="_blank" rel="noopener">Dev sandbox</a>
+  </div>
+</section>
+
+<!-- ========================================================= vs NPC -->
+<section id="screen-npc" class="screen center" hidden>
+  <div class="panel">
+    <h2>Play the NPC</h2>
+    <label class="fld">Your deck <select id="npcMyDeck"></select></label>
+    <label class="fld">NPC's deck <select id="npcDeck"></select></label>
+    <label class="fld">Difficulty <select id="npcLevel"></select></label>
+    <label class="fld">Match <select id="npcBestOf"><option value="3">Best of 3 (with side decks)</option><option value="1">Single game</option><option value="5">Best of 5</option></select></label>
+    <div class="btnrow"><button class="primary" id="npcStart">Start match</button><button data-go="menu">Back</button></div>
+  </div>
+</section>
+
+<!-- ========================================================= online -->
+<section id="screen-online" class="screen center" hidden>
+  <div class="panel wide">
+    <h2>Play online</h2>
+    <label class="fld">Your deck <select id="onDeck"></select></label>
+    <div class="two">
+      <div class="box">
+        <h3>Host a match</h3>
+        <p class="muted">You get a room code to give to your opponent.</p>
+        <label class="fld">Match <select id="onBestOf"><option value="3">Best of 3</option><option value="1">Single game</option><option value="5">Best of 5</option></select></label>
+        <button class="primary" id="onHost">Create room</button>
+      </div>
+      <div class="box">
+        <h3>Join a match</h3>
+        <label class="fld">Host's address <input id="onAddress" placeholder="192.168.1.20:5180" autocomplete="off" spellcheck="false"></label>
+        <label class="fld">Room code <input id="onCode" maxlength="5" placeholder="ABCDE" autocomplete="off" spellcheck="false"></label>
+        <button class="primary" id="onJoin">Join</button>
+      </div>
+    </div>
+    <div class="btnrow"><button data-go="menu">Back</button></div>
+  </div>
+</section>
+
+<section id="screen-lobby" class="screen center" hidden>
+  <div class="panel">
+    <h2>Waiting for an opponent</h2>
+    <p class="muted">Give your opponent this room code:</p>
+    <p id="lobbyCode" class="code"></p>
+    <p class="muted" id="lobbyHow"></p>
+    <ul id="lobbyAddrs" class="addrs"></ul>
+    <div class="btnrow"><button id="lobbyCancel">Cancel</button></div>
+  </div>
+</section>
+
+<!-- =================================================== deck builder -->
+<section id="screen-builder" class="screen" hidden>
+  <header class="top">
+    <button data-go="menu">Menu</button>
+    <input id="bName" maxlength="40" placeholder="Deck name" autocomplete="off">
+    <button class="primary" id="bSave">Save</button>
+    <button id="bNew">New</button>
+    <select id="bOpen"></select>
+    <button id="bDelete">Delete</button>
+    <span id="bDirty" class="warn"></span>
+  </header>
+  <div class="builder">
+    <div class="poolWrap">
+      <div class="filters">
+        <input id="bSearch" placeholder="Search name, text or type (cryptid, equip...)" autocomplete="off">
+        <select id="bType"><option value="">All cards</option><option value="monster">Monsters</option><option value="upgrade">Upgrade Monsters</option><option value="effect">Effect / Reaction / Equip</option></select>
+        <select id="bSet"><option value="">Both sets</option><option value="1">Set 1</option><option value="2">Set 2</option></select>
+        <select id="bCost"><option value="">Any cost</option><option value="0">Cost 0</option><option value="1">Cost 1</option><option value="2">Cost 2</option><option value="3">Cost 3+</option></select>
+      </div>
+      <div id="bPool"></div>
+    </div>
+    <aside class="deckSide">
+      <div id="bPreview" class="preview"></div>
+      <p id="bStatus"></p>
+      <h3 id="bDeckHead"></h3>
+      <div id="bDeck" class="dlist"></div>
+      <h3 id="bSideHead"></h3>
+      <div id="bSide" class="dlist"></div>
+      <details id="bTextBox">
+        <summary>Deck list as text</summary>
+        <textarea id="bText" rows="8" spellcheck="false" placeholder="3 Glorp&#10;2 Cutlass&#10;&#10;Side:&#10;2 Effect Shield"></textarea>
+        <div class="btnrow"><button id="bExport">Write current deck here</button><button id="bImport">Load this list</button></div>
+      </details>
+    </aside>
+  </div>
+</section>
+
+<!-- =========================================================== game -->
+<section id="screen-game" class="screen" hidden>
+  <header class="top">
+    <span id="gScore" class="score"></span>
+    <span id="gMeta" class="muted"></span>
+    <span id="gNote" class="warn" hidden></span>
+    <span class="grow"></span>
+    <button id="gConcede">Concede game</button>
+    <button id="gLeave">Leave match</button>
+  </header>
+  <div class="table">
+    <div id="board">
+      <div class="side" id="sideOpp">
+        <div class="bar" id="barOpp"></div>
+        <div class="hand" id="handOpp"></div>
+        <div class="field" id="fieldOpp"></div>
+      </div>
+      <div id="prompt"></div>
+      <div class="side" id="sideMe">
+        <div class="field" id="fieldMe"></div>
+        <div class="hand" id="handMe"></div>
+        <div class="bar" id="barMe"></div>
+      </div>
+    </div>
+    <aside id="gPanel">
+      <div id="gPreview" class="preview"></div>
+      <div class="logHead">Game log</div>
+      <div id="log"></div>
+    </aside>
+  </div>
+  <div id="between" class="overlay" hidden><div id="betweenInner" class="sheet"></div></div>
+  <div id="pile" class="overlay" hidden>
+    <div class="sheet"><div id="pileTitle" class="sheetTitle"></div><div id="pileCards"></div><button id="pileClose">Close</button></div>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "g2",
+  "productName": "G2",
+  "version": "0.2.0",
+  "description": "G2 (Gremlins & Goobers) trading card game: rules engine, game server and desktop client",
+  "type": "module",
+  "main": "desktop/main.js",
+  "scripts": {
+    "app": "electron .",
+    "server": "node server/server.js",
+    "package": "electron-packager . G2 --platform=win32 --arch=x64 --out=dist --overwrite --ignore=\"^/(test|tools|dist|\\.claude|\\.remember)($|/)\" --ignore=\"^/G2 rules\\.txt$\"",
+    "test": "node --test test/",
+    "sim": "node tools/sim.js",
+    "matchups": "node tools/matchups.js",
+    "play": "node tools/play.js",
+    "sandbox": "node tools/serve.js"
+  },
+  "private": true,
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^45.4.1"
+  }
+}
