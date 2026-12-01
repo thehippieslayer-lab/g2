@@ -3,14 +3,15 @@ import { CARDS, CARD_LIST } from './cards.js';
 
 const expand = (counts) => Object.entries(counts).flatMap(([id, n]) => Array(n).fill(id));
 
-/** Four legal 30-card decks (with 5-card side decks) built around the set's themes. */
+/** Four legal 40-card decks (with 5-card side decks) built around the game's themes. */
 export const STARTER_DECKS = {
   gremlins: {
     name: 'Gremlin Horde',
     blurb: 'Cheap Gremlins, pumped by Balthos and his Spear.',
     deck: expand({
       gunslinger_gremlin: 4, feral_gremlin: 4, armored_gremlin: 4, varm: 2, mad_science_gremlin: 2, balthos: 2,
-      balthoss_spear: 3, cutlass: 3, forbidden_power: 2, tax_cut: 2, deflect: 2,
+      balthoss_spear: 3, cutlass: 4, forbidden_power: 2, tax_cut: 3, deflect: 2,
+      gremlin_warrior: 3, bomblin: 3, enchanted_chicken_drumstick: 2,
     }),
     side: expand({ effect_shield: 2, roadblock: 1, tsunami: 2 }),
   },
@@ -18,8 +19,9 @@ export const STARTER_DECKS = {
     name: 'Witch Coven',
     blurb: 'Greta, Bonbon and Clair behind their Sentinels.',
     deck: expand({
-      greta: 2, thraxa: 2, gretas_pet_snail: 3, gretas_wand: 2, bonbon: 2, korthus: 2, bullet: 2, bonbons_wand: 2,
-      clair: 2, nona: 2, psy_witch: 3, wizard_teddy: 3, soul_jar: 2, clairs_wand: 1,
+      greta: 2, thraxa: 2, gretas_pet_snail: 4, gretas_wand: 2, bonbon: 2, korthus: 2, bullet: 2, bonbons_wand: 2,
+      clair: 2, nona: 2, psy_witch: 4, wizard_teddy: 4, soul_jar: 2, clairs_wand: 1,
+      glorp: 3, tax_cut: 2, effect_shield: 2,
     }),
     side: expand({ effect_shield: 2, guardian_angel: 2, deflect: 1 }),
   },
@@ -29,6 +31,7 @@ export const STARTER_DECKS = {
     deck: expand({
       common_frog: 4, frog_nomad: 4, king_frog: 2, glorp: 3, saber_cat: 3, battle_pigeon: 3, terbyte: 3, mecha_mantis: 3,
       timetwister: 2, retreat_order: 1, meditation: 2,
+      bullfrog: 3, loveland_frogman: 2, haired_death_frog: 2, tax_cut: 2, cutlass: 1,
     }),
     side: expand({ bunnit: 2, self_defense_ducky: 2, hailstorm: 1 }),
   },
@@ -38,6 +41,7 @@ export const STARTER_DECKS = {
     deck: expand({
       skuldug: 3, solgorath: 2, fyndrim: 2, fiendish_relic_mask: 3, the_reaper: 1, ghoul_soldier: 4, bomb_turtle: 4,
       salamicro: 3, axolotitan: 2, reapers_scythe: 2, explode: 2, hailstorm: 2,
+      varm: 2, lichryre: 1, soul_jar: 2, glorp: 3, tax_cut: 2,
     }),
     side: expand({ effect_shield: 2, split_the_bill: 1, temporary_truce: 2 }),
   },

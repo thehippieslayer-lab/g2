@@ -411,13 +411,14 @@ test('Tsunami at 1 point each is a draw', () => {
   assert.deepEqual(g.result, { winner: null, reason: 'points' });
 });
 
-test('Hailstorm lowers HP permanently and kills 1-HP monsters', () => {
+test('Hailstorm deals 1 damage to every monster, kills 1-HP monsters, and survivors heal at end of turn', () => {
   const g = scenario({ hand: ['hailstorm'], field: ['common_frog', 'common_lizard'] }, { field: ['derek'] });
   pick(g, 'Play Hailstorm');
   assert.deepEqual(g.P(0).field.map((m) => m.cardId), ['common_frog']);
   assert.equal(g.P(0).points, 9);
+  assert.equal(g.health(mon(g, 1, 'derek')), 2);
   endTurn(g);
-  assert.equal(g.health(mon(g, 1, 'derek')), 2, 'not healed at end of turn');
+  assert.equal(g.health(mon(g, 1, 'derek')), 3, 'healed at end of turn (creator ruling)');
 });
 
 test('Temporary Truce and Roadblock apply on the next turn', () => {
@@ -523,8 +524,8 @@ test('fuzz: random and greedy bots finish hundreds of games without breaking inv
       if (++steps % 25 === 0 || !g.pending) {
         const S = g.state;
         const all = allCards(g);
-        assert.equal(all.length, 30 * n, `seed ${seed}: cards were lost or duplicated`);
-        assert.equal(new Set(all.map((c) => c.iid)).size, 30 * n, `seed ${seed}: duplicate card instance`);
+        assert.equal(all.length, 40 * n, `seed ${seed}: cards were lost or duplicated`);
+        assert.equal(new Set(all.map((c) => c.iid)).size, 40 * n, `seed ${seed}: duplicate card instance`);
         for (const p of S.players) for (const c of [...p.deck, ...p.hand, ...p.discard, ...p.field]) assert.equal(c.owner, p.id);
         if (g.pending) for (const m of g.allMonsters()) assert.ok(g.health(m) >= 1 || S.chainDepth > 0 || g.pending.kind !== 'action' || g.cantBeDestroyed(m, { kind: 'effect' }), `seed ${seed}: dead monster on field`);
       }

@@ -474,7 +474,7 @@ test('Fresno Nightcrawlers: shuffle Aliens from your hand into your deck and dra
   assert.equal(g.pending.max, 2);
   g.submit([0, 1]);
   assert.equal(g.P(0).hand.length, 3); // the turn's draw plus 2 new cards
-  assert.equal(g.P(0).deck.length, 24);
+  assert.equal(g.P(0).deck.length, 34);
   noCardsLost(g);
 });
 
@@ -610,7 +610,7 @@ test('fuzz: decks built only from set 2 play to the end without losing cards', (
     const rng = new RNG(seed * 101);
     const deck = () => {
       const cards = pool.flatMap((c) => Array(Math.min(c.limit ?? 4, c.id === 'blood_ritual' ? 4 : 2)).fill(c.id));
-      return rng.shuffle(cards).slice(0, 30);
+      return rng.shuffle(cards).slice(0, 40);
     };
     const g = new Game({ players: [{ name: 'A', deck: deck() }, { name: 'B', deck: deck() }], seed, config: { maxTurns: 150 } });
     const bots = seed % 2 ? [randomBot, greedyBot] : [greedyBot, randomBot];
@@ -622,8 +622,8 @@ test('fuzz: decks built only from set 2 play to the end without losing cards', (
       assert.ok(++steps < 20000, `seed ${seed}: runaway game`);
       if (steps % 20 === 0 || !g.pending) {
         const all = allCards(g);
-        assert.equal(all.length, 60, `seed ${seed}: cards were lost or duplicated`);
-        assert.equal(new Set(all.map((c) => c.iid)).size, 60, `seed ${seed}: duplicate card`);
+        assert.equal(all.length, 80, `seed ${seed}: cards were lost or duplicated`);
+        assert.equal(new Set(all.map((c) => c.iid)).size, 80, `seed ${seed}: duplicate card`);
         for (const p of g.state.players) assert.ok(p.eliminated || p.points >= 1, `seed ${seed}: ${p.name} is on ${p.points} points but still playing`);
       }
     }

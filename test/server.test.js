@@ -104,7 +104,7 @@ test('online match: host, join, hidden hands, side decks, rematch', async () => 
     assert.equal((await act(0, 'lists', { deck: [...deck, inn], side: [...side, out] })).status, 200);
     await refresh();
     assert.equal(st[0].lists.deck.filter((c) => c === 'effect_shield').length, 1);
-    assert.equal(st[1].lists.deck.length, 30);
+    assert.equal(st[1].lists.deck.length, 40);
 
     await act(0, 'ready');
     await refresh();

@@ -75,12 +75,12 @@ import { validateDeck } from './deck.js';
 // House rules. Pass { config: { ... } } when creating a Game to change any of
 // them. Values marked "placeholder" are not in the rules text we have.
 export const DEFAULT_CONFIG = {
-  startingPoints: 10, // not stated in the rules file - placeholder
+  startingPoints: 10, // creator ruling
   openingHand: 5,
   maxHand: 7,
-  firstTurnAttack: true, // may the starting player attack on turn 1?
+  firstTurnAttack: false, // creator ruling: the player who goes first cannot attack on their first turn
   firstTurnDraw: true, // does the starting player draw on turn 1?
-  deckOut: false, // true: a player who must draw from an empty deck at the start of their turn loses
+  deckOut: true, // creator ruling: a player who must draw at the start of their turn from an empty deck loses
   sacrificeSummonsPerTurn: 1, // "In most formats, you may only do this once per turn." 0 = no limit
   autoEndTurn: true, // "After combat, your turn automatically ends": end the turn once nothing is left to do in combat
   autoResolveForced: true, // skip prompts that have exactly one legal answer
@@ -624,7 +624,7 @@ export class Game {
     this.rng.shuffle(p.deck);
     this.emit('shuffle', `${p.name} shuffles their deck`, { player: p.id });
   }
-  /** Deck index 0 is the top. Drawing from an empty deck does nothing (rules are silent on decking out). */
+  /** Deck index 0 is the top. A card effect that draws from an empty deck does nothing; the draw at the start of a turn is the one that loses the game (see config.deckOut). */
   draw(p, n = 1) {
     for (let i = 0; i < n; i++) {
       const c = p.deck.shift();

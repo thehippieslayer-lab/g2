@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../src/index.js';
 
 // ---------------------------------------------------------------- helpers
-export const filler = () => Array(30).fill('common_frog');
+export const filler = () => Array(40).fill('common_frog');
 
 /**
  * Build a rigged 2-player game. `p0`/`p1`: { hand: [ids], field: [ids], discard: [ids], deck: [ids], points }
@@ -25,8 +25,9 @@ export function scenario(p0 = {}, p1 = {}, opts = {}) {
     shuffle: false,
     firstPlayer: 0,
     // Card tests keep the turn open after the last attack so they can inspect the board;
-    // rules.test.js covers the automatic end of turn.
-    config: { autoEndTurn: false, ...(opts.config || {}) },
+    // rules.test.js covers the automatic end of turn. They also start on turn 1, so the
+    // "no attack on the first turn" rule is switched off here and tested on its own.
+    config: { autoEndTurn: false, firstTurnAttack: true, ...(opts.config || {}) },
     debugSetup(g) {
       specs.forEach((s, i) => {
         const p = g.P(i);

@@ -5,7 +5,7 @@ import {
   Game, Match, RNG, STARTER_DECKS, validateDeck, parseDeckList, formatDeckList, randomDeck,
   randomBot, greedyBot, smartBot, playOut,
 } from '../src/index.js';
-import { filler, scenario, pick, hasOption, endTurn, allCards } from './helpers.js';
+import { filler, scenario, pick, hasOption, endTurn, allCards, toCombat } from './helpers.js';
 
 test('only the player being asked may answer, and only they see the options', () => {
   const g = scenario({ field: ['common_lizard'] }, { field: ['common_frog'], hand: ['explode'] });
@@ -32,7 +32,7 @@ test('conceding ends a two-player game and survives save/load', () => {
 });
 
 test('conceding in a three-player game removes just that player', () => {
-  const g = new Game({ players: ['A', 'B', 'C'].map((name) => ({ name, deck: filler() })), seed: 2, firstPlayer: 0 });
+  const g = new Game({ players: ['A', 'B', 'C'].map((name) => ({ name, deck: filler() })), seed: 2, firstPlayer: 0, config: { firstTurnAttack: true } });
   pick(g, 'Summon Common Frog');
   g.concede(2); // not their turn: A carries on
   assert.equal(g.pending.player, 0);
@@ -52,16 +52,25 @@ test('conceding mid-turn in a multiplayer game passes the turn on', () => {
   assert.equal(g.pending.player, 1);
 });
 
-test('deck-out is off by default and can be switched on', () => {
+test('a player who must draw from an empty deck loses (creator ruling); it can be switched off', () => {
   const small = { deck: Array(6).fill('common_frog') };
-  const off = scenario(small, {});
-  for (let i = 0; i < 4; i++) endTurn(off);
-  assert.equal(off.result, null);
-
-  const on = scenario(small, {}, { config: { deckOut: true } });
+  const on = scenario(small, {});
   endTurn(on);
   endTurn(on);
   assert.deepEqual(on.result, { winner: 1, reason: 'deck out' });
+
+  const off = scenario(small, {}, { config: { deckOut: false } });
+  for (let i = 0; i < 4; i++) endTurn(off);
+  assert.equal(off.result, null);
+});
+
+test('the player who goes first cannot attack on their first turn (creator ruling)', () => {
+  const g = scenario({ field: ['common_frog'] }, { field: ['common_frog'] }, { config: { firstTurnAttack: false } });
+  toCombat(g);
+  assert.ok(!hasOption(g, 'Attack'), 'no attack on turn 1');
+  endTurn(g);
+  toCombat(g);
+  assert.ok(hasOption(g, 'Attack'), 'the second player may attack on their first turn');
 });
 
 test('firstTurnDraw: false skips the starting player\'s first draw', () => {
@@ -118,13 +127,13 @@ test('match: best of 3 with side decks, loser goes first, save/load', () => {
   assert.equal(match.lists[0].deck.filter((c) => c === 'effect_shield').length, 2);
   assert.equal(match.lists[0].side.filter((c) => c === 'cutlass').length, 2);
   assert.throws(() => match.swap(0, { in: [], out: ['lichryre'] }), /not in the deck/);
-  assert.throws(() => match.swap(1, { in: [], out: ['explode'] }), /minimum/); // would leave 29 cards
-  assert.equal(match.lists[1].deck.length, 30);
+  assert.throws(() => match.swap(1, { in: [], out: ['explode'] }), /exactly 40/); // would leave 39 cards
+  assert.equal(match.lists[1].deck.length, 40);
 
   const g1 = match.games[0];
   match.nextGame();
   if (g1.winner != null) assert.equal(match.firstPlayer, 1 - g1.winner);
-  assert.equal(match.game.P(0).deck.length + match.game.P(0).hand.length, 30);
+  assert.equal(match.game.P(0).deck.length + match.game.P(0).hand.length, 40);
 
   while (match.phase !== 'over') {
     if (match.phase === 'sideboarding') match.nextGame();
@@ -190,7 +199,7 @@ test('fuzz: smart bots, three players and random concessions all finish cleanly'
       g.submit(randomBot(g, g.pending, rng));
     }
     assert.ok(g.result, `seed ${seed}`);
-    assert.equal(allCards(g).length, 90, `seed ${seed}: cards lost`);
+    assert.equal(allCards(g).length, 120, `seed ${seed}: cards lost`);
     assert.deepEqual(Game.replay(g.setup, g.history).result, g.result);
   }
 });

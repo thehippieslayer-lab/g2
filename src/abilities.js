@@ -320,8 +320,11 @@ export const EFFECTS = {
   },
   hailstorm: {
     *resolve(g) {
-      for (const m of g.allMonsters()) if (!g.immune(m)) m.hpMod -= 1;
-      g.emit('info', 'Hailstorm: every monster loses 1 HP');
+      // Creator ruling: the lost HP is damage, so survivors heal at the end of the turn.
+      g.emit('info', 'Hailstorm: every monster takes 1 damage');
+      for (const m of g.allMonsters()) {
+        if (g.onField(m) && !g.immune(m)) yield* g.dealDamage(m, 1, { kind: 'effect' });
+      }
       yield* g.checkDeaths();
     },
   },

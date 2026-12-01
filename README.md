@@ -20,7 +20,7 @@ npm run server        # no window: serve the client at http://localhost:5180 for
 Want to add a card or fix a rule? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Every source file opens with a plain-English note on what it does.
 
 ```
-npm test              # 134 tests, including fuzzed bot-vs-bot games and an online match over HTTP
+npm test              # 142 tests, including fuzzed bot-vs-bot games and an online match over HTTP
 npm run sim           # bot-vs-bot stats: node tools/sim.js [games] [greedy|random] [players] [--log]
 npm run matchups      # starter-deck win rates: node tools/matchups.js [matches] [smart|greedy] [bestOf]
 npm run play          # play in the terminal against a bot (random decks)
@@ -138,13 +138,16 @@ A bot is `(game, decision, rng) => optionIndexes`. `smartBot` tries each option 
 
 These are config values, change them freely:
 
-- **Starting points: 10** (`config.startingPoints`).
-- **Deck size 30-60, 4 copies per card** (`DEFAULT_FORMAT` in `deck.js`). The 4 is inferred from the Bonbon's Wand note. Limited list is as given: Lichryre 1, Soul Jar 2, Clair's Wand 1, The Reaper 1, EXPLODE!! 2.
-- **Drawing from an empty deck does nothing.** There is no deck-out loss.
-- **The first player draws and may attack on turn 1** (`config.firstTurnDraw`, `config.firstTurnAttack`).
-- **Matches**: best of 3, loser of the previous game goes first, any number of side-deck swaps as long as the deck stays legal.
+- **The first player draws on turn 1** (`config.firstTurnDraw`).
+- **A card effect that draws from an empty deck does nothing.** Only the draw at the start of your turn loses the game.
+- **Matches**: best of 3, loser of the previous game goes first, any number of side-deck swaps as long as the deck stays legal (so swaps are one for one).
 
-Set `config.deckOut: true` to make a player lose when they must draw from an empty deck.
+Settled by the game's creator (all still config values):
+
+- **Starting points: 10** (`config.startingPoints`).
+- **The player who goes first cannot attack on their first turn** (`config.firstTurnAttack: false`).
+- **Deck out: a player who must draw at the start of their turn from an empty deck loses** (`config.deckOut: true`).
+- **Decks are exactly 40 cards, at most 4 copies of a card** unless the card is limited (`DEFAULT_FORMAT` in `deck.js`). Limited list: Lichryre 1, Soul Jar 2, Clair's Wand 1, The Reaper 1, EXPLODE!! 2, Wendigo 1.
 
 ## Rulings baked into the engine
 
@@ -164,13 +167,15 @@ Effect cards
 - Roadblock stops Effect cards only during the target's own next turn.
 - Soul Jar waits until your next sacrifice-cost summon. A cost reduced to 0 is a normal summon and does not use the once-per-turn sacrifice summon.
 - Clair's Wand: one extra sacrifice summon this turn, paid entirely with the chosen opponent's monsters.
-- Hailstorm is a permanent -1 HP, not damage.
+- Hailstorm deals 1 damage to every monster; survivors heal at the end of the turn (creator ruling).
+- Temporary Truce also stops the player who played it (creator ruling).
 - Forbidden Power doubles ATK gained from effects this turn (not Greta's aura).
 - Split The Bill can be played whenever your losses this turn reach 3+, for the total lost so far.
 
 Monsters
 - Tribes go by card name: "Gremlin", "Frog", "Witch", "Fiend", "Greta", "Bonbon" (so Bullet counts itself, and Thraxa counts for Greta).
-- Snimby: its owner cannot lose points for the rest of that turn.
+- Snimby: its owner cannot lose points at all for the rest of that turn (creator ruling).
+- Balthos adds +1 ATK +1 HP to your Gremlins at the start of every one of your turns, so it keeps growing (creator ruling).
 - Shockfin Eel: the attacker is locked for the rest of the turn and its controller's next 2 turns.
 - Axol-45 rolls only on its first attack each turn.
 - Spudnik still completes its attack, then is out of the game (not a blocker) until its controller's next turn.

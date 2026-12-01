@@ -4,9 +4,11 @@
 import { CARDS, CARD_LIST } from './cards.js';
 
 export const DEFAULT_FORMAT = {
-  minDeck: 30, // not stated in the rules file - placeholder
-  maxDeck: 60, // not stated in the rules file - placeholder
-  maxCopies: 4, // not stated; inferred from the Bonbon's Wand "maximum of 4 times" note
+  // Creator ruling: "Decks must contain 40 cards, maximum of 4 copies of any 1
+  // card per deck, unless stated otherwise or restricted."
+  minDeck: 40,
+  maxDeck: 40,
+  maxCopies: 4,
   maxSideDeck: 15,
 };
 
@@ -14,8 +16,12 @@ export const DEFAULT_FORMAT = {
 export function validateDeck(deck, sideDeck = [], format = {}) {
   const f = { ...DEFAULT_FORMAT, ...format };
   const errors = [];
-  if (deck.length < f.minDeck) errors.push(`Deck has ${deck.length} cards; minimum is ${f.minDeck}`);
-  if (deck.length > f.maxDeck) errors.push(`Deck has ${deck.length} cards; maximum is ${f.maxDeck}`);
+  if (f.minDeck === f.maxDeck) {
+    if (deck.length !== f.minDeck) errors.push(`Deck has ${deck.length} cards; it must have exactly ${f.minDeck}`);
+  } else {
+    if (deck.length < f.minDeck) errors.push(`Deck has ${deck.length} cards; minimum is ${f.minDeck}`);
+    if (deck.length > f.maxDeck) errors.push(`Deck has ${deck.length} cards; maximum is ${f.maxDeck}`);
+  }
   if (sideDeck.length > f.maxSideDeck) errors.push(`Side deck has ${sideDeck.length} cards; maximum is ${f.maxSideDeck}`);
   const counts = {};
   for (const id of [...deck, ...sideDeck]) {

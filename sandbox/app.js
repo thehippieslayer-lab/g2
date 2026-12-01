@@ -449,7 +449,7 @@ for (const sel of [$('deck0'), $('deck1'), $('loadStarter')]) {
   }
 }
 for (const sel of [$('deck0'), $('deck1')]) {
-  for (const [key, label] of [['custom', 'Custom list (below)'], ['random', 'Random 30 cards']]) {
+  for (const [key, label] of [['custom', 'Custom list (below)'], ['random', 'Random 40 cards']]) {
     const o = el('option', null, label);
     o.value = key;
     sel.append(o);
