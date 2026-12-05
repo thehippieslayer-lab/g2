@@ -1,6 +1,10 @@
 // G2 desktop app. Electron is a way to ship a web page as a normal program:
 // this file starts the game server inside the app and opens a window showing
 // the client from it. Hosting an online match uses that same server.
+//
+// The same file runs on Windows, macOS and Linux. The only difference is the
+// menu bar (see below). Building the app for each system is explained in
+// docs/07-client-server-desktop.md.
 import { app, BrowserWindow, Menu, shell } from 'electron';
 import { startServer } from '../server/server.js';
 
@@ -20,7 +24,17 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     // A fixed port keeps saved decks: browser storage belongs to the address the page came from.
     const server = await startServer({ port: 5180 });
-    Menu.setApplicationMenu(null);
+    // Windows and Linux: no menu bar, the window is all game.
+    // macOS always shows a menu bar at the top of the screen, and on a Mac the
+    // keyboard shortcuts live in that menu: without an Edit menu, Cmd+C and
+    // Cmd+V do nothing in the deck name and deck list boxes, and without the
+    // app menu Cmd+Q does not quit. So the Mac gets the standard menus, built
+    // from Electron's ready-made "roles".
+    if (process.platform === 'darwin') {
+      Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'viewMenu' }, { role: 'windowMenu' }]));
+    } else {
+      Menu.setApplicationMenu(null);
+    }
     win = new BrowserWindow({
       width: 1440,
       height: 900,

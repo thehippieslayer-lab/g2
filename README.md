@@ -6,21 +6,43 @@ G2 (Gremlins & Goobers): rules engine, game server and desktop client. The engin
 
 ```
 npm run app           # the desktop app
-npm run package       # build dist/G2-win32-x64/G2.exe (a folder you can copy to another PC)
+npm run package       # build the desktop app for this computer's system, in dist/ (see "Desktop app for Windows, macOS and Linux")
 npm run server        # no window: serve the client at http://localhost:5180 for a browser (add --lan to let other computers in)
 ```
 
 - **Play the NPC**: pick your deck, the NPC's deck and a difficulty, then play a single game or a best of 3 or 5. Between games you can swap cards with your side deck.
 - **Play online**: one player chooses Create room and gets a 5-letter code and an address like `192.168.1.20:5180`. The other chooses Join and types both. The host's app runs the match, so neither player's client ever receives the other's hand. Windows asks once whether to let G2 through the firewall; over the internet the host also has to forward port 5180 on their router (or run `npm run server -- --lan` on a machine both can reach).
 - **Deck builder**: click a card to add it to the deck, right-click to add it to the side deck. Decks are checked against the deck rules as you build and are saved on this computer. Starter decks open as a copy you can change. "Deck list as text" reads and writes plain lists.
-- F11 toggles full screen. A game with no winner after 200 turns is a draw (`CLIENT_CONFIG` in `src/session.js`).
+- F11 toggles full screen (on a Mac: Ctrl+Cmd+F, or View > Toggle Full Screen). A game with no winner after 200 turns is a draw (`CLIENT_CONFIG` in `src/session.js`).
+
+## Desktop app for Windows, macOS and Linux
+
+The same game runs on all three. Each gets its own download, because each system needs its own copy of Electron (the part that turns the game into a program).
+
+| System | Download | Size unpacked |
+| --- | --- | --- |
+| Windows (64-bit) | `G2-windows.zip` | about 400 MB |
+| macOS (Intel and Apple Silicon, one app) | `G2-mac.zip` | about 600 MB |
+| Linux (64-bit) | `G2-linux-x64.tar.gz` | about 330 MB |
+
+**Getting the downloads.** A Mac app can only be built on a Mac, so all three are built on GitHub's own computers by `.github/workflows/build.yml`. On GitHub open the repository, then Actions, then "Build desktop apps", then "Run workflow". After about ten minutes the three files are at the bottom of the run's page under Artifacts. Pushing a tag such as `v0.3.0` does the same and attaches the files to a Release.
+
+To build on your own computer instead: `npm run package` builds for the system you are on, `npm run package:linux` builds Linux from any system, and `npm run package:mac` works only on a Mac.
+
+**Opening it the first time.** The apps are not signed with a paid Windows or Apple developer certificate, so each system warns once.
+
+- **Windows**: unzip, open the folder, run `G2.exe`. If SmartScreen says "Windows protected your PC", click More info, then Run anyway. Windows also asks once whether to let G2 through the firewall (needed only for hosting online games).
+- **macOS**: unzip and drag `G2.app` into Applications. Double-clicking it the first time says it cannot be checked for malicious software. Click Done, open System Settings, then Privacy & Security, scroll down to the message about G2 and click Open Anyway, then confirm. From then on it opens normally. If it instead says the app "is damaged", open Terminal and run `xattr -cr /Applications/G2.app` once.
+- **Linux**: unpack with `tar -xzf G2-linux-x64.tar.gz`, then run `./G2-linux-x64/G2`. Some systems (Ubuntu 24.04 and later among them) block the browser sandbox Electron uses and the app quits with a message about `chrome-sandbox`. The fix, once, from inside the `G2-linux-x64` folder: `sudo chown root chrome-sandbox && sudo chmod 4755 chrome-sandbox`.
+
+Saved decks are kept per computer by each app. Online play works between any two systems: a Mac can host a game that a Windows player joins.
 
 ## Developing
 
-Want to add a card or fix a rule? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Every source file opens with a plain-English note on what it does.
+New to the code, or to coding? Read the [handbook](docs/README.md): how the program is built and why, how the engine runs a game, how cards work inside it, and step-by-step recipes for changing things by hand. For the short version of adding a card, see [CONTRIBUTING.md](CONTRIBUTING.md). Every source file opens with a plain-English note on what it does.
 
 ```
-npm test              # 142 tests, including fuzzed bot-vs-bot games and an online match over HTTP
+npm test              # 143 tests, including fuzzed bot-vs-bot games and an online match over HTTP
 npm run sim           # bot-vs-bot stats: node tools/sim.js [games] [greedy|random] [players] [--log]
 npm run matchups      # starter-deck win rates: node tools/matchups.js [matches] [smart|greedy] [bestOf]
 npm run play          # play in the terminal against a bot (random decks)
@@ -58,6 +80,7 @@ A board in the browser for trying cards out. You are the bottom player; the top 
 | `desktop/main.js` | Electron wrapper: starts the server inside the app and opens the window |
 | `sandbox/` | Dev sandbox (card testing tools) |
 | `tools/` | Simulators and terminal play |
+| `docs/` | The handbook: architecture, the engine, how cards work, recipes |
 | `test/` | `rules.test.js` (the rules file, section by section), `engine.test.js` and `cards.test.js` (set 1 card abilities), `set2.test.js` (every set 2 card), `game.test.js` (matches, decks, bots), `server.test.js` (online play) |
 
 ## Using it
@@ -239,5 +262,7 @@ Cards
 - Online play is two players and needs the host to be reachable; there is no matchmaking, accounts or public server.
 - If the host closes the app the match is lost. A player who loses their connection rejoins automatically only while their window stays open.
 - No animations or sound; no pass-and-play on one screen.
-- The app has no icon or installer: `npm run package` makes a plain folder with `G2.exe`.
+- The app has no icon or installer: each system gets a plain folder (or a Mac .app) to unpack and run.
+- The Windows and Mac apps are not signed with a paid developer certificate, so each warns once on first launch (see "Opening it the first time").
+- The Mac and Linux apps are built and start-checked by the GitHub workflow, but have not been played on a real Mac or Linux machine yet.
 - In a 3+ player game (engine only), a player who concedes while answering a prompt on someone else's turn ends that turn.

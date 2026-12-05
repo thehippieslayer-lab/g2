@@ -20,6 +20,18 @@ test('card database: 128 unique cards (80 in set 1, 48 new in set 2) with sane s
   }
 });
 
+// Linux treats "Glorp.png" and "glorp.png" as two different files, while
+// Windows and most Macs do not. Comparing against the real list of file names
+// catches a wrong capital letter here, on any system, before a Linux player
+// sees a blank card.
+test('every card picture exists, spelled exactly as the file is named', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { CARD_BACK } = await import('../src/index.js');
+  const files = new Set(readdirSync(new URL('..', import.meta.url)));
+  const missing = [CARD_BACK, ...CARD_LIST.flatMap((c) => c.images)].filter((f) => !files.has(f));
+  assert.deepEqual(missing, []);
+});
+
 test('deck validation enforces the limited list', () => {
   assert.deepEqual(validateDeck(filler().slice(0, 4).concat(Array(26).fill('cutlass').slice(0, 4), randomDeck(new RNG(3), 22))).filter((e) => e.includes('Unknown')), []);
   const bad = [...Array(28).fill('common_frog').map((_, i) => CARD_LIST[i % 20].id), 'lichryre', 'lichryre'];

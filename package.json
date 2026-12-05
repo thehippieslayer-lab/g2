@@ -8,7 +8,11 @@
   "scripts": {
     "app": "electron .",
     "server": "node server/server.js",
-    "package": "electron-packager . G2 --platform=win32 --arch=x64 --out=dist --overwrite --ignore=\"^/(test|tools|dist|\\.claude|\\.remember)($|/)\" --ignore=\"^/G2 rules\\.txt$\"",
+    "package": "node tools/package.js",
+    "package:win": "node tools/package.js win",
+    "package:mac": "node tools/package.js mac",
+    "package:linux": "node tools/package.js linux",
+    "package:all": "node tools/package.js all",
     "test": "node --test test/",
     "sim": "node tools/sim.js",
     "matchups": "node tools/matchups.js",
