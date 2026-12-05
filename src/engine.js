@@ -1,5 +1,9 @@
 // G2 rules engine: the part of the project that knows the rules of the game.
 //
+// The long explanation of this file, with worked examples, is the handbook in
+// docs/ (start with docs/04-the-engine.md). The notes in this file are the
+// short version, placed next to the code they describe.
+//
 // READ THIS FIRST
 // ---------------
 // Nothing in this file draws anything on screen. It only keeps track of the game
@@ -196,6 +200,13 @@ export class Game {
       })),
     };
     this.state.nextIid = iid;
+    // Start the game. this.run() does NOT play the game: because run is a
+    // pausing function (note the star on "*run"), calling it only creates the
+    // game in a paused state and gives back a handle to it. We keep the handle
+    // in this.gen. advance() then lets it run until it reaches its first
+    // question, which ends up in this.pending. So by the time "new Game(...)"
+    // returns, the hands are dealt and the first player is being asked what
+    // to do.
     this.gen = this.run();
     this.advance(undefined);
   }
@@ -209,6 +220,12 @@ export class Game {
    * (the id of whoever is answering) to have the engine reject answers from
    * anyone but the player being asked.
    */
+  // This is the only door into a running game. It checks the answer is one the
+  // question allows (right player, right number of picks, real option numbers),
+  // so nothing later in the engine has to wonder whether a move is legal.
+  // The answer is written to this.history BEFORE the game carries on: history
+  // is the save file, and it must include the answer that caused whatever
+  // happens next.
   submit(choice, player = null) {
     const d = this.pending;
     if (!d) throw new Error('No decision is pending');
@@ -250,6 +267,10 @@ export class Game {
     this.history.push({ concede: player });
     this.eliminate(p, `${p.name} concedes`);
     const alive = this.alive();
+    // The game is paused on somebody's question, possibly deep inside a card
+    // effect. gen.throw(signal) wakes it up by making that paused line throw
+    // the signal, as if the rules themselves had ended the game or the turn.
+    // The signal then travels up to run(), exactly like one thrown by a card.
     let sig;
     if (alive.length <= 1) sig = new GameOverSignal(alive.length ? alive[0].id : null, 'concede');
     else if (player === S.active || this.pending.player === player) sig = new EndTurnSignal();
@@ -260,6 +281,10 @@ export class Game {
 
   // advance: un-pause the game with an answer. step: look at what it paused
   // on next, which is either a new question or the final result.
+  // gen.next(input) runs the rules from where they stopped until the next
+  // "yield" (a new question) or until run() returns (the game is over). It
+  // gives back { value, done }: done is false with the question in value, or
+  // true with the final result in value.
   advance(input) {
     this.step(this.gen.next(input));
   }
@@ -273,6 +298,13 @@ export class Game {
   }
 
   /** Rebuild a game from its setup and the answers given so far. */
+  // Why saving works this way: a paused function cannot be written to a file,
+  // but a list of answers can. Because every shuffle and coin flip comes from
+  // the seed, feeding the same answers to a fresh game with the same setup
+  // lands in exactly the same position. Loading, copying (clone) and the
+  // sandbox's undo are all this one function. The price is that the engine
+  // must never do anything that differs between two runs: no Math.random(),
+  // no clock, nothing read from outside.
   static replay(setup, history) {
     const g = new Game(setup);
     for (const h of history) {
@@ -510,6 +542,15 @@ export class Game {
   //   choosePlayer  pick a player
   // ---------------------------------------------------------------- decisions
 
+  // The "yield" below is the one and only place the whole game pauses.
+  // What is handed out is the question as the outside world sees it: only the
+  // label and data of each option. The value of each option stays in here.
+  // When submit() passes the chosen option numbers back in, they arrive as the
+  // result of the yield ("picks"), and the last line turns those numbers back
+  // into the values. That is how a rule can ask "which monster?" and get the
+  // actual monster back, while the client only ever saw text and numbers.
+  // If fewer options exist than min or max ask for, both are lowered to fit,
+  // and with no options at all nobody is asked and the answer is an empty list.
   *choose(player, prompt, options, { min = 1, max = 1, kind = 'choice' } = {}) {
     max = Math.min(max, options.length);
     min = Math.min(min, max);
@@ -525,6 +566,10 @@ export class Game {
     if (!Array.isArray(picks)) return [picks]; // a dev command, handled by the turn loop
     return picks.map((i) => options[i].value);
   }
+  // With exactly one option there is nothing to decide, so it is taken without
+  // asking. The turn menu (kind 'action') is the exception: it is always shown,
+  // even when "End turn" is all that is left, because the sandbox's cheat
+  // commands can only be used while that menu is up.
   *chooseOne(player, prompt, options, kind = 'choice') {
     if (!options.length) return null;
     if (options.length === 1 && kind !== 'action' && this.config.autoResolveForced) return options[0].value;
@@ -553,6 +598,12 @@ export class Game {
    * Pick a monster as the target of an effect. Returns null if the effect ends
    * up with no target: Shifclops dodged, or ELECTROCUTE!! negated the card.
    */
+  // Use this whenever a card says "target monster". It does three things a
+  // plain chooseOne would not: it leaves out monsters that cannot be targeted
+  // (Bullfrog), it makes the targeting player pay for aiming at a Gremlin
+  // (Gremlin Warrior), and it gives the target's controller their responses
+  // (ELECTROCUTE!!, Shifclops). Because of those responses the caller must
+  // always check the result: "if (t) ...".
   *targetMonster(player, prompt, candidates) {
     candidates = candidates.filter((m) => this.onField(m) && !this.immune(m));
     const t = yield* this.chooseOne(player, prompt, this.monsterOptions(candidates), 'target');
@@ -704,6 +755,13 @@ export class Game {
   }
 
   /** Put a monster card into play and fire its "Summon:" ability. `info.free`: no Hat Man payment (dev tools). */
+  // Every way a monster can arrive ends here: an ordinary summon, a Sacrifice
+  // Summon, Clair, Lichryre, Guardian Angel, Bunnit, Axolotitan and the rest.
+  // Paying the cost is the caller's job (see "case 'summon'" in perform); this
+  // function only does the arriving. Keeping it to one function is why a
+  // "Summon:" ability fires however the monster got here, and why The Hat Man
+  // charges for all of them.
+  // The caller must already have taken `card` out of the pile it was in.
   *summon(p, card, info = {}) {
     const tax = info.free ? 0 : this.summonTax(p);
     if (tax && p.points > 1) this.payPoints(p, Math.min(tax, p.points - 1), 'The Hat Man');
@@ -737,6 +795,11 @@ export class Game {
   }
 
   /** Take a monster off the field without destroying it. dest: hand | discard | deckBottom | deckShuffle */
+  // The rules sheet: "monsters you sacrifice and discard do not count as being
+  // destroyed. You do not lose points for sacrificing." So this function costs
+  // no point and runs no "when destroyed" ability. Use it for anything a card
+  // calls sacrifice, send, return or discard-from-the-field. Use destroy() only
+  // when a card says "destroy" or a monster's health reaches 0.
   *removeFromField(m, dest, verb) {
     const p = this.P(m.owner);
     const i = p.field.indexOf(m);
@@ -830,6 +893,12 @@ export class Game {
   }
 
   /** State-based check: anything at 0 or less health is destroyed. Also where pending discard triggers are offered. */
+  // The safety net. Damage destroys a monster on the spot (see dealDamage), but
+  // health can also drop because a bonus went away: Greta leaves the field and
+  // her +1 HP goes with her, or a card lowers maximum health. Nobody "deals"
+  // that, so the engine sweeps the board after every script and every action.
+  // It looks for one dead monster at a time and starts over after each, because
+  // destroying one can change the health of the others.
   *checkDeaths() {
     yield* this.discardTriggers();
     for (;;) {
@@ -1064,6 +1133,11 @@ export class Game {
     if (i >= 0) p.hand.splice(i, 1);
     else if ((i = p.discard.indexOf(card)) >= 0) p.discard.splice(i, 1);
     else throw new Error('playEffect: card is not in hand or discard');
+    // Limbo: the card is on the table, in no pile. The rules sheet says chained
+    // Effect cards "remain on the field until all effects resolve". Without
+    // this, Bonbon's Wand could fetch the very card that is still resolving.
+    // chainDepth counts how many cards are being played inside one another
+    // (a card, the Effect Shield answering it, the Shield answering that...).
     S.limbo.push(card);
     S.chainDepth++;
     const d = this.def(card);
@@ -1117,6 +1191,12 @@ export class Game {
             if (!(yield* this.confirm(controller, `Bonbon: activate ${d.name} again?`))) break;
             this.emit('info', `Bonbon: ${d.name} activates again`);
           }
+          // Reaction cards have no script: whoever offered the card applies its
+          // effect, using the number this function returns. For everything
+          // else, run the card's script. effectCtx remembers which Effect card
+          // is being resolved so targetMonster can tell the target's controller
+          // what is aiming at them (ELECTROCUTE!!). try/finally makes sure the
+          // note is removed even if the script ends the game or the turn.
           if (!d.reaction) {
             this.effectCtx.push({ player: controller, card });
             try {
@@ -1132,6 +1212,11 @@ export class Game {
         else stolenTimes = n;
       }
     }
+    // Back at depth 0 means the outermost card has finished, so every card
+    // played in this chain now goes to its owner's discard pile together.
+    // The return value is how many times the card took effect FOR THE PLAYER
+    // WHO PLAYED IT: 0 if it was cancelled or stolen, 2 with Bonbon. Callers
+    // that play a Reaction card test "> 0" to know whether it went through.
     S.chainDepth--;
     if (S.chainDepth === 0) this.flushLimbo();
     return times;
@@ -1166,6 +1251,9 @@ export class Game {
   /** target: {monster} or {player} (direct attack) */
   *attack(A, target) {
     const ap = this.P(A.owner);
+    // The attack is counted as used straight away, before anything can stop
+    // it. A negated attack is still spent: otherwise a Winged Serpent that
+    // keeps flipping heads would hand the attacker unlimited retries.
     A.attacksMade++;
     if (target.monster) A.hit.push(target.monster.iid);
     const atk = {
@@ -1476,6 +1564,8 @@ export class Game {
   legalActions(p) {
     const S = this.state;
     const acts = [];
+    // Two copies of the same card in hand would give two identical menu lines,
+    // so only the first copy of each card is offered.
     const seen = new Set();
     const firstOfEach = (cards) => cards.filter((c) => (seen.has(c.cardId) ? false : (seen.add(c.cardId), true)));
     const hand = firstOfEach(p.hand);
@@ -1606,6 +1696,14 @@ export class Game {
     const fieldM = (iid) => p.field.find((m) => m.iid === iid);
     const handC = (iid) => p.hand.find((c) => c.iid === iid);
     switch (a.type) {
+      // Summoning from the menu. This part is the PAYING: work out which
+      // monsters are sacrificed, remove them (sacrificed, not destroyed), use
+      // up Soul Jar, and give opponents their chance at Divine Rage. Only then
+      // does summon() do the arriving. a.mode says which kind it is:
+      //   'normal'    cost 0 (or reduced to 0): nothing to pay
+      //   'sacrifice' pay with your own monsters; uses the turn's one Sacrifice Summon
+      //   'clair'     Clair's Wand: pay with an opponent's monsters
+      //   'ritual'    an exact list of named monsters (Cthuhlu)
       case 'summon': {
         const zone = a.from === 'discard' ? p.discard : p.hand;
         const card = zone.find((c) => c.iid === a.iid);
@@ -1905,6 +2003,12 @@ export class Game {
 
     S.phase = 'main';
     this.emit('phase', `${p.name}'s Main Phase`, { player: p.id, phase: 'main' });
+    // The heart of a turn. Each time round: tidy the board, work out
+    // everything the player may do, ask them to pick one, do it. The Main and
+    // Combat phases are this same loop; S.phase only changes what
+    // legalActions() puts on the menu. The loop ends when the player picks
+    // "End turn" (the "return" below) or when something throws an
+    // EndTurnSignal or GameOverSignal straight through it.
     for (;;) {
       yield* this.checkDeaths();
       const acts = this.legalActions(p);
@@ -1931,6 +2035,13 @@ export class Game {
 
   // End of turn clean-up: discard down to the hand limit, heal every monster,
   // and wipe the "this turn only" reminders.
+  // This always runs, even when the turn was cut short by an EndTurnSignal,
+  // which makes it the one safe place to reset things. IF YOU ADD A NEW
+  // "this turn" VALUE to a player or a monster, reset it here in the same
+  // edit, or it will quietly carry over into later turns.
+  // Two kinds of reset below: values wiped for EVERYONE at the end of every
+  // turn (damage, points gained and lost this turn), and values wiped only
+  // for the player whose turn it was (Tax Cut, Timetwister, the truce).
   *endTurn(p) {
     const S = this.state;
     S.phase = 'end';
@@ -1997,6 +2108,13 @@ export class Game {
       if (this.setup.debugSetup) this.setup.debugSetup(this);
       const how = chosen ? '' : S.players.length === 2 ? 'Coin flip: ' : 'Dice roll: ';
       this.emit('start', `${how}${S.players[S.active].name} goes first`, { player: S.active, random: !chosen });
+      // The table loop: take a turn, clean up, pass to the next seat, forever.
+      // The two try blocks are for EndTurnSignal. The inner one means "the
+      // turn was cut short, go straight to the clean-up". The outer one covers
+      // the rare case of the clean-up itself being cut short (a player
+      // concedes while discarding down to seven). A GameOverSignal is not
+      // caught by either: it passes through to the catch at the bottom, which
+      // is the only way out of this loop.
       for (;;) {
         const p = S.players[S.active];
         if (!p.eliminated) {
@@ -2030,6 +2148,10 @@ export class Game {
   // --------------------------------------------------------------------- view
 
   /** State as one player is allowed to see it (pass null for a spectator, 'all' for everything). */
+  // This is the only door information leaves by. Numbers a screen needs
+  // (attack, health, attacks left) are worked out here and sent ready-made,
+  // because the client knows no rules and cannot work them out. To show
+  // something new on the board, add it here first.
   view(viewer) {
     const S = this.state;
     const card = (c) => ({ iid: c.iid, cardId: c.cardId, name: this.cardName(c) });

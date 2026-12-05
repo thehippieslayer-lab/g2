@@ -2,6 +2,8 @@
 
 This guide is for anyone who wants to change the game: fix a rule, add a card, improve the client. You do not need to know the whole codebase. Most changes touch one or two files.
 
+This page is the short version. The [handbook in docs/](docs/README.md) is the long one: it starts from installing the tools, teaches the JavaScript the project uses, and explains how the engine works and why it was built this way.
+
 ## Getting it running
 
 You need [Node.js](https://nodejs.org) (the project is developed on Node 26) and git.
@@ -19,7 +21,7 @@ npm install
 | `npm run server` | Runs the game in a browser instead, at http://127.0.0.1:5180/client/ |
 | `npm run sandbox` | Opens the test bench: both hands visible, tools to hand out any card. |
 | `npm run sim` | Plays bot-vs-bot games and prints who won. A quick check that nothing crashes. |
-| `npm run package` | Builds `dist/G2-win32-x64/G2.exe`. |
+| `npm run package` | Builds the desktop app for the system you are on, in `dist/`. `package:linux` builds Linux from anywhere; `package:mac` needs a Mac. GitHub builds all three: see the README. |
 
 The rules engine and the server use no outside libraries. `npm install` only fetches Electron, which is what turns the client into a desktop app.
 
@@ -34,6 +36,7 @@ The rules engine and the server use no outside libraries. `npm install` only fet
 | `sandbox/` | The test bench for trying cards out. |
 | `test/` | Automatic tests. |
 | `tools/` | Command-line helpers (bot simulations, a text-mode game). |
+| `docs/` | The handbook. |
 | `*.png` in the root | The card pictures. |
 | `G2 rules.txt` | The rules as written by the game's creator. |
 

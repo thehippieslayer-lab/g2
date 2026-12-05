@@ -1,5 +1,8 @@
 // G2 (Gremlins & Goobers) card database: every card, exactly as printed.
 //
+// docs/05-how-cards-work.md has the full guide to this file, including every
+// optional extra ({ limit, types, restricted, ... }) and what it does.
+//
 // This file only DESCRIBES cards (name, cost, attack, health, rules text,
 // picture). What a card does when played is written in abilities.js, or in
 // engine.js for abilities that change a step of the game.

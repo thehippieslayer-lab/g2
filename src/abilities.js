@@ -1,6 +1,9 @@
 // Card scripts: what each card DOES, for the cards simple enough to describe in
 // a few lines.
 //
+// docs/05-how-cards-work.md explains every kind of ability with a worked
+// example, and has a table of everything a script can do.
+//
 // HOW TO READ A SCRIPT
 // --------------------
 // Scripts are grouped by when they happen. The key is the card's id from cards.js:
