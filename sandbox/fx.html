@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G2 Effects Editor</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fx.css">
+</head>
+<body>
+<div id="ed">
+  <header id="edTop">
+    <strong>G2 effects editor</strong>
+    <button id="playAll" class="primary">Play a sample turn</button>
+    <span class="grow"></span>
+    <span id="status"></span>
+    <button id="save" class="primary" title="Write the settings to client/fx-config.json">Save to project</button>
+    <button id="download" title="Download the settings as fx-config.json">Download</button>
+    <label class="filebtn" title="Load settings from a .json file">Load file<input type="file" id="loadFile" accept=".json,application/json" hidden></label>
+    <button id="revert" title="Throw away unsaved changes">Revert to saved</button>
+    <button id="resetAll" title="Every setting back to how the game shipped">All defaults</button>
+    <a class="btnlink" href="index.html">Sandbox</a>
+  </header>
+
+  <nav id="list"></nav>
+
+  <section id="form"></section>
+
+  <main id="stageWrap">
+    <div class="stageBar">
+      <label>Monster <select id="demoMonster"></select></label>
+      <label>Effect card <select id="demoEffect"></select></label>
+      <label><input type="checkbox" id="autoPlay" checked> Play on every change</label>
+    </div>
+    <div id="stage">
+      <section class="side" id="sTop">
+        <div class="bar" data-bar="1"><span class="name">Top</span><span class="pts" data-points="1">10</span><span>points</span><span data-deck="1">Deck 30</span><span class="pile" data-discard="1">Discard 4</span></div>
+        <div class="hand" data-hand="1"></div>
+        <div class="field" data-field="1"></div>
+      </section>
+      <section id="stagePrompt">Pick an effect on the left, change its settings, and watch it here.</section>
+      <section class="side" id="sBottom">
+        <div class="field" data-field="0"></div>
+        <div class="hand" data-hand="0"></div>
+        <div class="bar" data-bar="0"><span class="name">Bottom</span><span class="pts" data-points="0">10</span><span>points</span><span data-deck="0">Deck 30</span><span class="pile" data-discard="0">Discard 2</span></div>
+      </section>
+    </div>
+    <section id="code">
+      <div class="codeTabs">
+        <strong>Code</strong>
+        <button data-tab="where">Where it lives</button>
+        <button data-tab="draw">Drawing code</button>
+        <button data-tab="defaults">As code defaults</button>
+        <button data-tab="file">Saved file</button>
+        <span class="grow"></span>
+        <span id="codeNote"></span>
+      </div>
+      <div id="codeBody"></div>
+    </section>
+  </main>
+</div>
+<script type="module" src="fx-editor.js"></script>
+</body>
+</html>

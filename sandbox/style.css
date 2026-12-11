@@ -116,3 +116,7 @@ select, input[type=number], input:not([type]) { background: #11161a; border: 1px
   #board { min-height: 100vh; }
   #panel { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* ------------------------------------------------------------ effects */
+a.btnlink { display: inline-block; background: #2b353c; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; color: var(--text); text-decoration: none; }
+a.btnlink:hover { border-color: var(--accent); }

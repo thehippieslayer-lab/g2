@@ -6,6 +6,7 @@ import {
   Game, RNG, CARDS, CARD_LIST, CARD_BACK, randomDeck, randomBot, greedyBot, smartBot,
   STARTER_DECKS, parseDeckList, formatDeckList, validateDeck,
 } from '../src/index.js';
+import { FX, loadConfig, DRAFT_KEY } from '../client/fx.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -25,6 +26,19 @@ let selected = new Set(); // option indexes for multi-pick decisions
 let npcTimer = null;
 let loggedEvents = 0;
 let deckNote = '';
+let npcToken = 0; // bumped on every redraw, so a stale "NPC, move now" is ignored
+
+// Animations (client/fx.js), the same ones the game plays. The sandbox uses the
+// effects editor's unsaved settings if there are any, so a change made in the
+// editor (sandbox/fx.html) shows here at once.
+const fx = new FX({ root: $('board'), imageFor: (id) => img(id ? CARDS[id].images[0] : CARD_BACK), shakeTarget: $('board') });
+let fxSeen = 0; // events already animated
+function reloadFx() {
+  loadConfig({ draft: true }).then((cfg) => {
+    fx.setConfig(cfg);
+    if (!$('fxOn').checked) fx.cfg.global.enabled = false;
+  });
+}
 
 // ------------------------------------------------------------------ game
 /** The custom list in the text box: {deck, side, problems}. */
@@ -80,6 +94,8 @@ function newGame() {
   botRng = new RNG(seed + 1);
   game = new Game(setup);
   who = [];
+  fx.clear();
+  fxSeen = 0;
   resetUi();
 }
 function resetUi() {
@@ -126,6 +142,8 @@ function undo() {
   }
   game = Game.replay(setup, hist);
   who = tags;
+  fx.clear();
+  fxSeen = game.events.length; // do not replay what already happened
   resetUi();
 }
 function flash(msg) {
@@ -137,6 +155,8 @@ function flash(msg) {
 // ---------------------------------------------------------------- render
 function render() {
   clearTimeout(npcTimer);
+  npcToken++;
+  fx.beforeRender();
   const v = game.view('all');
   const d = game.pending;
   const tool = $('clickTool').value;
@@ -155,6 +175,7 @@ function render() {
   }
 
   for (const p of v.players) {
+    $('bar' + p.id).dataset.bar = $('hand' + p.id).dataset.hand = $('field' + p.id).dataset.field = p.id;
     const side = $('side' + p.id);
     side.classList.toggle('active', v.active === p.id && !v.result);
     renderBar(p, v);
@@ -164,6 +185,9 @@ function render() {
   }
   renderPrompt(v, d);
   renderLog();
+  if (game.events.length < fxSeen) fxSeen = game.events.length;
+  fx.afterRender(game.events.slice(fxSeen), { seat: 0, names: v.players.map((p) => p.name) });
+  fxSeen = game.events.length;
 
   const devOk = !!d && d.kind === 'action';
   $('devState').textContent = devOk ? '' : v.result ? '(game over)' : '(waiting for an answer)';
@@ -178,11 +202,18 @@ function render() {
 
   // NPC move
   if (d && !isHuman(d.player)) {
-    npcTimer = setTimeout(() => {
-      const cur = game.pending;
-      if (!cur || isHuman(cur.player)) return render();
-      submit(BOTS[controller(cur.player)](game, cur, botRng), 'n');
-    }, Number($('speed').value));
+    const token = npcToken;
+    const move = () => {
+      npcTimer = setTimeout(() => {
+        if (token !== npcToken) return;
+        const cur = game.pending;
+        if (!cur || isHuman(cur.player)) return render();
+        submit(BOTS[controller(cur.player)](game, cur, botRng), 'n');
+      }, Number($('speed').value));
+    };
+    // "Wait for effects": the NPC moves only once the animations have caught up.
+    if ($('fxWait').checked && fx.on) fx.idle().then(() => token === npcToken && move());
+    else move();
   }
 }
 function fill(node, children) {
@@ -191,13 +222,12 @@ function fill(node, children) {
 
 function renderBar(p, v) {
   const bar = $('bar' + p.id);
-  const kids = [
-    el('span', 'name', `${SEAT[p.id]}: ${p.name}${isHuman(p.id) ? '' : ' (NPC)'}`),
-    el('span', 'pts', p.points),
-    el('span', null, 'points'),
-    el('span', null, `Deck ${p.deckCount}`),
-  ];
+  const pts = el('span', 'pts', p.points);
+  const deck = el('span', null, `Deck ${p.deckCount}`);
+  pts.dataset.points = deck.dataset.deck = p.id;
+  const kids = [el('span', 'name', `${SEAT[p.id]}: ${p.name}${isHuman(p.id) ? '' : ' (NPC)'}`), pts, el('span', null, 'points'), deck];
   const disc = el('span', 'pile', `Discard ${p.discard.length}`);
+  disc.dataset.discard = p.id;
   disc.onclick = () => showPile(`${p.name}'s discard pile`, p.discard);
   kids.push(disc, el('span', null, `Hand ${p.handCount}`));
   if (v.active === p.id && !v.result) kids.push(el('span', 'turn', `Turn ${v.turn} - ${v.phase}`));
@@ -215,6 +245,7 @@ function renderBar(p, v) {
 function cardEl(c, { faceDown, monster, byIid, d, tool }) {
   const def = CARDS[c.cardId];
   const node = el('div', 'card');
+  node.dataset.iid = c.iid;
   const hidden = faceDown || (monster && monster.faceDown);
   const top = monster && monster.upgrade ? CARDS[monster.upgrade.cardId] : def; // an Upgrade Monster sits on top
   node.style.backgroundImage = img(hidden && !monster ? CARD_BACK : top.images[0]);
@@ -475,6 +506,18 @@ $('overlayClose').onclick = () => ($('overlay').hidden = true);
 $('overlay').onclick = (e) => {
   if (e.target === $('overlay')) $('overlay').hidden = true;
 };
-window.g2 = { get game() { return game; }, dev, undo }; // handy in the browser console
+$('fxOn').onchange = () => {
+  if ($('fxOn').checked) reloadFx();
+  else {
+    fx.cfg.global.enabled = false;
+    fx.clear();
+  }
+  render();
+};
+$('fxWait').onchange = render;
+// The editor saves its settings in the browser's storage; pick up each change.
+window.addEventListener('storage', (e) => e.key === DRAFT_KEY && reloadFx());
+reloadFx();
+window.g2 = { get game() { return game; }, dev, undo, fx }; // handy in the browser console
 
 newGame();

@@ -145,7 +145,7 @@ A good habit: commit every time the tests pass and you have something that works
 | `client/` | The game you play: menu, deck builder, board. |
 | `server/` | Online play, and handing the client's files to the browser. |
 | `desktop/` | The small wrapper that makes the client a desktop program. |
-| `sandbox/` | The test bench for trying cards out. |
+| `sandbox/` | The test bench for trying cards out, and the effects editor. |
 | `test/` | Automatic tests. |
 | `tools/` | Small command-line helpers: bot simulations, a text-mode game. |
 | `docs/` | This handbook. |

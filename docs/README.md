@@ -15,6 +15,8 @@ You do not have to read it all before touching anything. Chapter 1 gets you to y
 | 5 | [How cards work](05-how-cards-work.md) | You want to add or change a card. What a card is inside the program and the seven kinds of ability, each with a worked example. |
 | 6 | [Recipes](06-recipes.md) | You know what you want to change and need the steps. Short how-tos for the common jobs. |
 | 7 | [Client, server and desktop app](07-client-server-desktop.md) | You want to change what the game looks like, or how online play works. |
+| 8 | [Reference](08-reference.md) | You want an exact name: every file, command, public function, game setting, event and sandbox cheat, in tables. |
+| 9 | [Animations and screen effects](09-effects.md) | You want to change how the game animates, using the effects editor, or add a new effect. |
 
 There is also a small program you can run and read, [examples/first-game.js](examples/first-game.js), which plays the opening moves of a game by hand and prints what the engine says.
 
@@ -22,7 +24,7 @@ There is also a small program you can run and read, [examples/first-game.js](exa
 
 - The **engine** (`src/engine.js`) knows the rules. It never draws anything. It keeps track of the game and, each time a player has to decide something, it hands out a question with a list of allowed answers.
 - The **cards** are described in `src/cards.js` (what is printed on them) and `src/abilities.js` (what they do).
-- The **client** (`client/`) draws the board and turns your clicks into answers. It knows no rules.
+- The **client** (`client/`) draws the board and turns your clicks into answers. It knows no rules. Its animations (`client/fx.js`) are played from the engine's event log, and their look is set in the effects editor.
 - The **server** (`server/`) lets two computers play each other. The **desktop app** (`desktop/`) wraps all of it into a program for Windows, macOS and Linux.
 - The **tests** (`test/`) are small rigged games that check the rules still work. Run them with `npm test` after every change.
 

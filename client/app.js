@@ -3,10 +3,11 @@
 // online game, and the lobby. The board itself is game.js and the deck builder
 // is decks.js. Only one screen is visible at a time; show(name) switches.
 import { STARTER_DECKS } from '../src/index.js';
-import { $, el, fill, toast, attempt } from './ui.js';
+import { $, el, fill, toast, attempt, cardImage } from './ui.js';
 import { fillDeckSelect, findDeck, initBuilder, showBuilder, leaveBuilder } from './decks.js';
 import { LocalSession, RemoteSession, NPC_LEVELS, serverBase } from './sessions.js';
-import { initGame, attachSession, update, setOnline } from './game.js';
+import { initGame, attachSession, update, setOnline, effectsIdle } from './game.js';
+import { FX, loadConfig } from './fx.js';
 
 const SCREENS = ['menu', 'npc', 'online', 'lobby', 'builder', 'game'];
 let current = 'menu';
@@ -92,6 +93,7 @@ function startNpc() {
     me: { name: playerName(), deck: mine.deck, side: mine.side || [] },
     npc: { name: 'NPC', deck: theirs.deck, side: theirs.side || [], level: $('npcLevel').value },
     bestOf: Number($('npcBestOf').value),
+    pace: effectsIdle,
   }));
 }
 
@@ -137,7 +139,19 @@ $('onHost').onclick = () => attempt(host);
 $('onJoin').onclick = () => attempt(join);
 $('lobbyCancel').onclick = leaveMatch;
 initBuilder();
-initGame({ onLeave: leaveMatch });
+initGame({ onLeave: leaveMatch, store });
 window.addEventListener('beforeunload', endSession);
 window.g2 = { get session() { return session; }, toast };
 show('menu');
+
+// The title screen intro (fx.js, settings under "Title screen intro" in the
+// effects editor). It plays once over the menu when the game opens.
+// The menu stays hidden until the intro's cover is up, so it does not flash first.
+$('screen-menu').style.visibility = 'hidden';
+loadConfig()
+  .then((cfg) => {
+    if (store.get('g2.fx', '1') !== '1') return;
+    const intro = new FX({ root: document.body, imageFor: cardImage, config: cfg });
+    intro.intro().then(() => setTimeout(() => intro.layer.remove(), 400));
+  })
+  .finally(() => ($('screen-menu').style.visibility = ''));

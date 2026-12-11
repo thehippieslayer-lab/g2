@@ -13,6 +13,7 @@ Step-by-step instructions for the common jobs. Each ends the same way: run `npm 
 - [Change a starter deck or add one](#change-a-starter-deck-or-add-one)
 - [Change how a card works (a ruling)](#change-how-a-card-works-a-ruling)
 - [Add a new type](#add-a-new-type)
+- [Change an animation](09-effects.md#recipes) (chapter 9)
 - [Try something out in the sandbox](#try-something-out-in-the-sandbox)
 - [Read a failing test](#read-a-failing-test)
 - [Run only some tests](#run-only-some-tests)

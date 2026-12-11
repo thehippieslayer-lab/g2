@@ -33,6 +33,7 @@ All in `client/`. It is an ordinary web page: `index.html` is the layout, `style
 | `decks.js` | The deck builder and saved decks. |
 | `sessions.js` | The link between the screen and a match. |
 | `ui.js` | Small shared helpers. |
+| `fx.js`, `fx-config.js`, `fx-config.json` | Animations and screen effects, their settings, and the saved settings. [Chapter 9](09-effects.md). |
 
 ### Sessions: one interface, two kinds of match
 
@@ -162,6 +163,8 @@ Running the exe with the environment variable `G2_SMOKE=1` makes it start, check
 `sandbox/` is a second, separate client for testing cards. It runs a `Game` directly in the page (no match, no session, no server-side game) and adds the cheat panel, which calls `game.dev(...)`. `tools/serve.js` is a tiny file server for it; `npm run sandbox` starts that on port 5173.
 
 Because it holds the real `Game`, the browser console can reach it as `g2.game`. Use it to inspect anything.
+
+The sandbox plays the same animations as the game. Its **Effects** box switches them off, makes the NPC wait for them or not, and opens the **effects editor** (`sandbox/fx.html`), where every animation's timing, colours and sizes can be changed and saved. [Chapter 9](09-effects.md) covers both.
 
 ## The bots
 

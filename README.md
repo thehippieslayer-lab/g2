@@ -42,7 +42,7 @@ Saved decks are kept per computer by each app. Online play works between any two
 New to the code, or to coding? Read the [handbook](docs/README.md): how the program is built and why, how the engine runs a game, how cards work inside it, and step-by-step recipes for changing things by hand. For the short version of adding a card, see [CONTRIBUTING.md](CONTRIBUTING.md). Every source file opens with a plain-English note on what it does.
 
 ```
-npm test              # 143 tests, including fuzzed bot-vs-bot games and an online match over HTTP
+npm test              # 160 tests, including fuzzed bot-vs-bot games and an online match over HTTP
 npm run sim           # bot-vs-bot stats: node tools/sim.js [games] [greedy|random] [players] [--log]
 npm run matchups      # starter-deck win rates: node tools/matchups.js [matches] [smart|greedy] [bestOf]
 npm run play          # play in the terminal against a bot (random decks)
@@ -61,7 +61,12 @@ A board in the browser for trying cards out. You are the bottom player; the top 
 - **Click tool** changes what clicking a card does: destroy, return to hand, +1 ATK, +1 HP, delete.
 - New game defaults to an empty-hand test bench. Switch Setup to "Play with decks" for a real game: pick a starter deck for each side, or paste your own list under "Custom deck list" ("3 Glorp" per line, then "Side:"); it is checked against the deck rules.
 - Concede (bottom) gives up the game.
+- **Effects** plays the game's animations on the sandbox board, with the NPC waiting for them (both can be switched off), and opens the effects editor.
 - `window.g2.game` in the browser console is the live `Game`.
+
+## Effects editor
+
+http://localhost:5173/sandbox/fx.html (with `npm run sandbox` running). Every animation in the game, from the title screen intro to card draws, summons, Effect cards, attacks, damage, destruction, points lost and the game-over screen, has its timing, colours, sizes, sparks and text listed there. Each change plays at once on a sample board. A **Code** box under the board shows where the effect lives in the code (file and line, from the kernel event to the drawing method), the drawing code with your live values beside each line, and your changes written as code. **Save to project** writes `client/fx-config.json`, which the game reads; commit it. See [docs/09-effects.md](docs/09-effects.md).
 
 ## Layout
 
@@ -76,12 +81,12 @@ A board in the browser for trying cards out. You are the bottom player; the top 
 | `src/bots.js` | `randomBot`, `greedyBot`, `smartBot`, `playOut` |
 | `src/session.js` | What a client is told about a match (`snapshot`), shared by NPC and online play |
 | `server/server.js` | Game server: serves the client, runs online matches (rooms, per-player state streams) |
-| `client/` | The client: `app.js` (menu, setup, lobby), `game.js` (board, side-decking), `decks.js` (deck builder), `sessions.js` (NPC and online behind one interface) |
+| `client/` | The client: `app.js` (menu, setup, lobby, title intro), `game.js` (board, side-decking), `decks.js` (deck builder), `sessions.js` (NPC and online behind one interface), `fx.js` / `fx-config.js` / `fx-config.json` (animations and their settings) |
 | `desktop/main.js` | Electron wrapper: starts the server inside the app and opens the window |
-| `sandbox/` | Dev sandbox (card testing tools) |
+| `sandbox/` | Dev sandbox (card testing tools) and the effects editor (`fx.html`) |
 | `tools/` | Simulators and terminal play |
-| `docs/` | The handbook: architecture, the engine, how cards work, recipes |
-| `test/` | `rules.test.js` (the rules file, section by section), `engine.test.js` and `cards.test.js` (set 1 card abilities), `set2.test.js` (every set 2 card), `game.test.js` (matches, decks, bots), `server.test.js` (online play) |
+| `docs/` | The handbook: architecture, the engine, how cards work, recipes, a reference, effects |
+| `test/` | `rules.test.js` (the rules file, section by section), `engine.test.js` and `cards.test.js` (set 1 card abilities), `set2.test.js` (every set 2 card), `game.test.js` (matches, decks, bots), `server.test.js` (online play), `fx.test.js` (animation settings and the editor's save), `docs.test.js` (the handbook lists everything) |
 
 ## Using it
 

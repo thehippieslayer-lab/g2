@@ -49,6 +49,7 @@ button.big { padding: 14px; font-size: 17px; font-weight: 600; }
 
 .top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
 .top .score { font-weight: 700; font-size: 16px; white-space: pre; }
+.switch { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; }
 
 /* -------------------------------------------------------------- cards */
 .card { position: relative; width: calc(var(--ch) * .693); height: var(--ch); flex: 0 1 auto; min-width: calc(var(--ch) * .31); border-radius: 7px; background: #000 center / 121.5% auto no-repeat; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); transition: transform .12s, box-shadow .12s; }

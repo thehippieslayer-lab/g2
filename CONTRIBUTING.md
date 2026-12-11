@@ -19,7 +19,7 @@ npm install
 | `npm test` | Runs every test. Do this before and after you change anything. |
 | `npm run app` | Opens the game as a desktop app. |
 | `npm run server` | Runs the game in a browser instead, at http://127.0.0.1:5180/client/ |
-| `npm run sandbox` | Opens the test bench: both hands visible, tools to hand out any card. |
+| `npm run sandbox` | Opens the test bench: both hands visible, tools to hand out any card. The effects editor is at http://localhost:5173/sandbox/fx.html. |
 | `npm run sim` | Plays bot-vs-bot games and prints who won. A quick check that nothing crashes. |
 | `npm run package` | Builds the desktop app for the system you are on, in `dist/`. `package:linux` builds Linux from anywhere; `package:mac` needs a Mac. GitHub builds all three: see the README. |
 
@@ -33,7 +33,7 @@ The rules engine and the server use no outside libraries. `npm install` only fet
 | `client/` | The game you play: menu, deck builder, board. |
 | `server/` | Online play, and serving the client's files. |
 | `desktop/` | The small wrapper that makes the client a desktop app. |
-| `sandbox/` | The test bench for trying cards out. |
+| `sandbox/` | The test bench for trying cards out, and the effects editor. |
 | `test/` | Automatic tests. |
 | `tools/` | Command-line helpers (bot simulations, a text-mode game). |
 | `docs/` | The handbook. |

@@ -19,7 +19,7 @@ export const NPC_LEVELS = [
 ];
 
 export class LocalSession {
-  /** @param {{me: {name, deck, side}, npc: {name, deck, side, level}, bestOf: number, speed?: number}} o */
+  /** @param {{me: {name, deck, side}, npc: {name, deck, side, level}, bestOf: number, speed?: number, pace?: () => Promise}} o */
   constructor(o) {
     this.o = o;
     this.onState = null;
@@ -50,10 +50,14 @@ export class LocalSession {
     clearTimeout(this.timer);
     queueMicrotask(() => !this.closed && this.onState && this.onState(this.state()));
     const d = this.match.phase === 'playing' && this.match.game.pending;
+    const turn = (this.moveNo = (this.moveNo || 0) + 1);
     if (d && d.player === 1) {
-      this.timer = setTimeout(() => {
+      this.timer = setTimeout(async () => {
+        // Let the animations of the last move finish first (o.pace), so the
+        // NPC does not race ahead of what the player can see.
+        if (this.o.pace) await this.o.pace();
         const cur = this.match.game.pending;
-        if (this.closed || !cur || cur.player !== 1) return;
+        if (this.closed || turn !== this.moveNo || !cur || cur.player !== 1) return;
         try {
           this.match.submit(BOTS[this.o.npc.level](this.match.game, cur, this.botRng), 1);
         } catch (e) {

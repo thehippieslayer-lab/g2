@@ -8,6 +8,7 @@
 // whole screen is redrawn from scratch each time, which keeps this code simple.
 import { CARDS, DEFAULT_FORMAT, validateDeck } from '../src/index.js';
 import { $, el, fill, button, toast, attempt, cardImage, showPreview, countCards, sortedIds } from './ui.js';
+import { FX, loadConfig } from './fx.js';
 
 let session = null;
 let state = null;
@@ -19,9 +20,29 @@ let logged = 0;
 let busy = false; // an answer is on its way to the session
 let staged = null; // side-decking: {key, deck, side}
 let online = true;
+// Animations (fx.js). They are drawn over the board after each redraw, from the
+// events that are new since the last state: fxSeen counts the events already
+// animated, fxGame says which game of the match they belong to.
+let fx = null;
+let fxSeen = 0;
+let fxGame = null;
+let fxWanted = true; // the player's Effects switch in the top bar
 
 export function initGame(opts) {
   onLeave = opts.onLeave;
+  fx = new FX({ root: $('board'), imageFor: cardImage, shakeTarget: $('board') });
+  fxWanted = opts.store.get('g2.fx', '1') === '1';
+  $('gFx').checked = fxWanted;
+  $('gFx').onchange = () => {
+    fxWanted = $('gFx').checked;
+    opts.store.set('g2.fx', fxWanted ? '1' : '0');
+    applyFxSwitch();
+  };
+  loadConfig().then((cfg) => {
+    fx.setConfig(cfg);
+    fxConfigOn = fx.cfg.global.enabled;
+    applyFxSwitch();
+  });
   $('gConcede').onclick = () => {
     if (!state || state.phase !== 'playing') return;
     if (confirm('Concede this game? Your opponent wins it.')) attempt(() => session.concede());
@@ -36,8 +57,19 @@ export function initGame(opts) {
   };
 }
 
+let fxConfigOn = true; // "Effects on" in the saved effect settings
+function applyFxSwitch() {
+  fx.cfg.global.enabled = fxWanted && fxConfigOn;
+  if (!fx.cfg.global.enabled) fx.clear();
+}
+/** Resolves once the animations have caught up (the NPC waits for this before moving). */
+export const effectsIdle = () => (fx ? fx.idle() : Promise.resolve());
+
 export function attachSession(s) {
   session = s;
+  fx.clear();
+  fxSeen = 0;
+  fxGame = null;
   state = null;
   focusIid = null;
   selected.clear();
@@ -62,6 +94,22 @@ export function update(s) {
   if (!d || d.kind === 'waiting' || d.kind !== 'action') focusIid = null;
   selected.clear();
   render();
+  playNewEvents(s);
+}
+
+/** Animate the events that arrived with this state. */
+function playNewEvents(s) {
+  if (s.gameNo !== fxGame) {
+    // A new game, or the first state after joining. Joining a game already
+    // under way (reconnecting) should not replay everything that happened.
+    const fresh = fxGame !== null || s.events.length < 40;
+    fxGame = s.gameNo;
+    fxSeen = fresh ? 0 : s.events.length;
+  }
+  if (s.events.length < fxSeen) fxSeen = s.events.length;
+  const news = s.events.slice(fxSeen);
+  fxSeen = s.events.length;
+  fx.afterRender(news, { seat: s.seat, names: s.names });
 }
 
 async function answer(choice) {
@@ -79,6 +127,7 @@ function render() {
   const me = s.seat, opp = 1 - s.seat;
   const v = s.view;
   const d = s.decision && s.decision.kind !== 'waiting' && s.phase === 'playing' ? s.decision : null;
+  fx.beforeRender();
 
   $('gScore').textContent = `${s.names[me]}  ${s.wins[me]} – ${s.wins[opp]}  ${s.names[opp]}`;
   $('gMeta').textContent = s.bestOf > 1 ? `Game ${Math.max(1, s.gameNo)} · best of ${s.bestOf}` : 'Single game';
@@ -106,10 +155,13 @@ function render() {
     const mine = p.id === me;
     const side = $(mine ? 'sideMe' : 'sideOpp');
     side.classList.toggle('active', v.active === p.id && s.phase === 'playing');
-    renderBar($(mine ? 'barMe' : 'barOpp'), p, v, s);
+    const bar = $(mine ? 'barMe' : 'barOpp'), handBox = $(mine ? 'handMe' : 'handOpp'), fieldBox = $(mine ? 'fieldMe' : 'fieldOpp');
+    // labels the animations use to find each player's parts of the board
+    bar.dataset.bar = handBox.dataset.hand = fieldBox.dataset.field = p.id;
+    renderBar(bar, p, v, s);
     const hand = p.hand ? p.hand.map((c) => cardEl(c, { byIid, d })) : Array.from({ length: p.handCount }, () => backEl());
-    fill($(mine ? 'handMe' : 'handOpp'), hand);
-    fill($(mine ? 'fieldMe' : 'fieldOpp'), p.field.map((m) => cardEl(m, { monster: m, byIid, d, v, owner: p.id })));
+    fill(handBox, hand);
+    fill(fieldBox, p.field.map((m) => cardEl(m, { monster: m, byIid, d, v, owner: p.id })));
   }
   // Cards the player can click on. An action on a card that is not on the board
   // (Phoenix in the discard pile) has to be offered as a button instead.
@@ -117,11 +169,16 @@ function render() {
   renderPrompt(s, v, d, onBoard);
   renderLog(s);
   renderBetween(s);
+  fx.applyHidden();
 }
 
 function renderBar(bar, p, v, s) {
-  const kids = [el('span', 'name', p.name), el('span', 'pts', p.points), el('span', 'muted', 'points'), el('span', 'muted', `Deck ${p.deckCount}`)];
+  const pts = el('span', 'pts', p.points);
+  const deck = el('span', 'muted', `Deck ${p.deckCount}`);
+  pts.dataset.points = deck.dataset.deck = p.id;
+  const kids = [el('span', 'name', p.name), pts, el('span', 'muted', 'points'), deck];
   const disc = el('span', 'pile', `Discard ${p.discard.length}`);
+  disc.dataset.discard = p.id;
   disc.onclick = () => showPile(`${p.name}'s discard pile`, p.discard);
   kids.push(disc, el('span', 'muted', `Hand ${p.handCount}`));
   if (v.active === p.id && s.phase === 'playing') {
@@ -150,6 +207,7 @@ function cardEl(c, { monster, byIid, d, v, owner }) {
   const shown = monster && monster.upgrade ? monster.upgrade.cardId : c.cardId;
   const up = monster && monster.upgrade ? CARDS[shown] : null;
   const node = el('div', 'card');
+  node.dataset.iid = c.iid;
   node.style.backgroundImage = cardImage(shown);
   if (monster) {
     if (monster.faceDown) node.classList.add('facedown');

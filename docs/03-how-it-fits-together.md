@@ -48,10 +48,10 @@ Everything above the bottom box is plumbing and paint. The game itself is the bo
 | `src/bots.js` | about 210 | Three computer players. |
 | `src/session.js` | about 50 | Builds the bundle of information one seat may see. |
 | `src/rng.js` | about 35 | The dice. |
-| `client/*.js` | about 900 | Screens. |
+| `client/*.js` | about 1,600 | Screens, and the animations played over them. |
 | `server/server.js` | about 340 | Online play. |
 | `desktop/main.js` | about 65 | The exe wrapper. |
-| `test/*.js` | about 2,100 | 143 tests. |
+| `test/*.js` | about 2,300 | 160 tests. |
 
 ## The journey of one click
 
@@ -86,7 +86,7 @@ Each choice below was made on purpose. Each has a cost, listed so you can judge 
 **What:** Nothing in `src/` knows a screen exists. Nothing in `client/` knows a rule.
 
 **Why:**
-- The rules can be tested in milliseconds with no window. 143 tests run in six seconds.
+- The rules can be tested in milliseconds with no window. 160 tests run in a few seconds.
 - Bots, the online server, the desktop app and the sandbox all share one copy of the rules, so they cannot disagree.
 - A mistake in the screen can make the game ugly. It cannot make the game wrong, because the screen is unable to do anything except choose from the engine's list.
 
